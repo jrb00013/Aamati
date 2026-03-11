@@ -1,6 +1,5 @@
-# 🎵 Aamati ML Python System
-
-This is the machine learning component of the Aamati project, responsible for training mood classification models and extracting musical features from MIDI files.
+# 🎵 Aamati ML Python package
+Responsible for training mood classification models and extracting musical features from MIDI files.
 
 ## 📁 Project Structure
 
