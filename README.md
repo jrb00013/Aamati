@@ -3,12 +3,14 @@
 Aamati is a comprehensive system that combines machine learning with real-time audio processing to analyze musical mood and apply intelligent effects. It consists of a Python-based ML training pipeline and a JUCE-based audio plugin for real-time processing.
 
 
+Project automation scripts live in `scripts/`. Long-form guides are in `docs/` (see [docs/COMMANDS.md](docs/COMMANDS.md) for build, install, and run commands).
+
 ## Start
 
 ### 1. Complete Setup
 ```bash
-# Run the comprehensive setup script
-python3 setup_aamati.py
+# Run the comprehensive setup script (from repository root)
+python3 scripts/setup_aamati.py
 
 # This will:
 # - Install all Python dependencies
@@ -21,16 +23,16 @@ python3 setup_aamati.py
 ### 2. Train ML Models
 ```bash
 # Interactive training (recommended for first time)
-python3 run_aamati.py --interactive
+python3 scripts/run_aamati.py --interactive
 
 # Non-interactive training (for automation)
-python3 run_aamati.py --non-interactive
+python3 scripts/run_aamati.py --non-interactive
 ```
 
 ### 3. Build JUCE Plugin
 ```bash
 # Build the plugin
-python3 run_aamati.py --build-only
+python3 scripts/run_aamati.py --build-only
 
 # Or use platform-specific scripts
 ./build_macos.sh    # macOS
@@ -40,11 +42,11 @@ python3 run_aamati.py --build-only
 ### 4. Test Everything
 ```bash
 # Run comprehensive test suite
-python3 test_aamati.py
+python3 scripts/test_aamati.py
 
 # Run specific tests
-python3 test_aamati.py --test ml
-python3 test_aamati.py --test juc
+python3 scripts/test_aamati.py --test ml
+python3 scripts/test_aamati.py --test juc
 ```
 
 ## ML System Usage
@@ -52,37 +54,37 @@ python3 test_aamati.py --test juc
 ### Feature Extraction
 ```bash
 # Extract features from MIDI files
-python3 MLPython/main.py --mode extract --interactive
+python3 aamati_ml/main.py --mode extract --interactive
 
 # Non-interactive mode
-python3 MLPython/main.py --mode extract --non-interactive
+python3 aamati_ml/main.py --mode extract --non-interactive
 ```
 
 ### Model Training
 ```bash
 # Train all models
-python3 MLPython/main.py --mode train
+python3 aamati_ml/main.py --mode train
 
 # Train specific model groups
-python3 MLPython/scripts/train_models.py --models basic advanced
+python3 aamati_ml/scripts/train_models.py --models basic advanced
 ```
 
 ### Predictions
 ```bash
 # Generate mood predictions
-python3 MLPython/main.py --mode predict
+python3 aamati_ml/main.py --mode predict
 ```
 
 ### Automation
 ```bash
 # Run complete training workflow
-python3 MLPython/main.py --mode automate --workflow training
+python3 aamati_ml/main.py --mode automate --workflow training
 
 # Run data management
-python3 MLPython/main.py --mode automate --workflow data-management
+python3 aamati_ml/main.py --mode automate --workflow data-management
 
 # Check system status
-python3 MLPython/main.py --mode status
+python3 aamati_ml/main.py --mode status
 ```
 
 ## JUCE Plugin Features
@@ -124,12 +126,12 @@ python3 MLPython/main.py --mode status
 ### Testing
 ```bash
 # Run all tests
-python3 test_aamati.py
+python3 scripts/test_aamati.py
 
 # Run specific test categories
-python3 test_aamati.py --test python
-python3 test_aamati.py --test ml
-python3 test_aamati.py --test juc
+python3 scripts/test_aamati.py --test python
+python3 scripts/test_aamati.py --test ml
+python3 scripts/test_aamati.py --test juc
 ```
 
 ## 📊 ML Models
@@ -167,23 +169,24 @@ The system uses multiple ML models:
 
 1. **Models not loading**: Check if models exist in `Resources/` folder
 2. **Build failures**: Ensure JUCE and ONNX Runtime are properly installed
-3. **Import errors**: Run `python3 setup_aamati.py` to install dependencies
+3. **Import errors**: Run `python3 scripts/setup_aamati.py` to install dependencies
 4. **Plugin not working**: Check console output for error messages
 
 ### Debug Mode
 ```bash
-# Enable verbose output
-python3 run_aamati.py --verbose
-python3 test_aamati.py --verbose
+# Enable verbose output (test runner)
+python3 scripts/test_aamati.py --verbose
 ```
 
 ### Logs
-Check logs in `MLPython/logs/` for detailed information about ML operations.
+Check logs in `aamati_ml/logs/` for detailed information about ML operations.
 
 ## Documentation
 
-- **Setup Guide**: `JUCE_PLUGIN_SETUP.md`
-- **ML Documentation**: `MLPython/README.md`
+- **Commands (build, install, start)**: [docs/COMMANDS.md](docs/COMMANDS.md)
+- **Setup Guide**: [docs/JUCE_PLUGIN_SETUP.md](docs/JUCE_PLUGIN_SETUP.md)
+- **Usage / training / integration testing**: [docs/COMPLETE_USAGE_GUIDE.md](docs/COMPLETE_USAGE_GUIDE.md), [docs/TRAINING_GUIDE.md](docs/TRAINING_GUIDE.md), [docs/INTEGRATION_TESTING_GUIDE.md](docs/INTEGRATION_TESTING_GUIDE.md)
+- **ML Documentation**: `aamati_ml/README.md`
 - **API Reference**: See docstrings in source files
 
 ## Contributing
