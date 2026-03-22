@@ -1,11 +1,14 @@
 #pragma once
 
 #include <vector>
-#include <cmath>
+#include <cstdint>
 
 /**
- * Overlap-add granular pitch shifter (mono).
- * Fixed internal latency; suitable as a realtime-ish autotune backend.
+ * Time-domain pitch shifter: monotonic write / read indices with fractional interpolation
+ * on a ring buffer. pitchRatio = f_target / f_source (12-TET correction factor).
+ *
+ * read advances by `ratio` per sample; write advances by 1; lag = w - r is clamped
+ * to [minDelay, maxDelay] samples to keep the read pointer in the valid window.
  */
 class GranularPitchShifter
 {
@@ -13,19 +16,16 @@ public:
     void prepare(double sampleRate, int maxBlock);
     void reset();
 
-    /** pitchRatio = f_target / f_source (1.0 = no shift). Processes in-place mono buffer. */
+    /** pitchRatio = f_target / f_source */
     void process(float* mono, int numSamples, float pitchRatio);
 
 private:
-    double sr = 44100.0;
-    int grain = 512;
-    int hop = 128;
-    std::vector<float> window;
-    std::vector<float> inBuf;
-    std::vector<float> outBuf;
-    std::vector<float> resampleScratch;
-    long writeCounter = 0;
-    int outBufSize = 0;
+    std::vector<float> ring;
+    std::uint64_t writeIdx = 0;
+    double readIdx = 0.0;
+    int ringSize = 0;
+    double minDelay = 1024.0;
+    double maxDelay = 30000.0;
 
-    void addGrain(const float* src, int srcLen, float readPos, float ratio, int outPos);
+    float readInterp(double absoluteReadPos) const;
 };

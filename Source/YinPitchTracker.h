@@ -3,7 +3,13 @@
 #include <vector>
 #include <cmath>
 
-/** Single-channel YIN pitch estimator (Cheveigné & Kawahara). */
+/**
+ * YIN pitch estimator (Cheveigné & Kawahara, JASA 2002).
+ *
+ * d_tau = sum_j (x[j] - x[j+tau])^2
+ * d'_tau = d_tau * tau / sum_{j=1..tau} d_j   (cumulative mean normalized), tau >= 1; d'_0 = 1
+ * First tau in [tau_min, tau_max] with d'_tau < threshold, then local minimum + parabolic refinement.
+ */
 class YinPitchTracker
 {
 public:
@@ -16,9 +22,11 @@ public:
 
 private:
     double sr = 44100.0;
-    int maxN = 2048;
-    std::vector<float> yinBuffer;
-    std::vector<float> windowed;
+    int maxBlockSamples = 2048;
+    std::vector<float> window;
+    std::vector<float> work;
+    std::vector<float> diff;
+    std::vector<float> cmndf;
 
-    static float parabolicInterp(const std::vector<float>& y, int x);
+    static float parabolicMinimumInterp(const std::vector<float>& y, int x);
 };
