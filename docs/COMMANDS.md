@@ -1,0 +1,111 @@
+# Build, install, and run
+
+Run these from the **repository root** (`Aamati/`) unless noted.
+
+## Quick start (Python)
+
+```bash
+python3 scripts/setup_aamati.py
+python3 scripts/run_aamati.py --full-pipeline
+```
+
+Same flow as `startAamati.sh`.
+
+## Python dependencies
+
+```bash
+pip3 install pandas numpy scikit-learn joblib torch skl2onnx
+```
+
+### ONNX Runtime (manual install example, Linux x64)
+
+```bash
+cd ~/Downloads
+wget https://github.com/microsoft/onnxruntime/releases/download/v1.17.0/onnxruntime-linux-x64-1.17.0.tgz
+tar -xzf onnxruntime-linux-x64-1.17.0.tgz
+sudo mv onnxruntime-linux-x64-1.17.0 /opt/onnxruntime
+```
+
+## Linux system packages (JUCE / plugin build)
+
+```bash
+sudo apt update
+sudo apt install -y \
+    build-essential \
+    cmake \
+    ninja-build \
+    libasound2-dev \
+    libjack-jackd2-dev \
+    libx11-dev \
+    libxrandr-dev \
+    libxinerama-dev \
+    libxcursor-dev \
+    libfreetype6-dev \
+    libcurl4-openssl-dev \
+    libgtk-3-dev \
+    pkg-config \
+    git \
+    unzip
+```
+
+## CMake configure and build
+
+### With Ninja
+
+```bash
+rm -rf build
+cmake -B build -S . -G Ninja \
+  -DJUCE_APPLICATION_NAME="Aamati" \
+  -DJUCE_ENABLE_MODULE_SOURCE_GROUPS=ON \
+  -DJUCE_BUILD_VST3_PLUGIN=ON \
+  -DJUCE_BUILD_PLUGIN_STANDALONE=ON
+ninja -C build
+```
+
+Optional Windows toolchain (adjust path to your checkout):
+
+```bash
+cmake -B build -S . -G Ninja \
+  -DJUCE_APPLICATION_NAME="Aamati" \
+  -DJUCE_ENABLE_MODULE_SOURCE_GROUPS=ON \
+  -DJUCE_BUILD_VST3_PLUGIN=ON \
+  -DJUCE_BUILD_PLUGIN_STANDALONE=ON \
+  -DCMAKE_TOOLCHAIN_FILE=../CMake/toolchains/Toolchain-VS2022.cmake
+```
+
+### Without Ninja
+
+```bash
+rm -rf build
+cmake -B build -S . \
+  -DJUCE_APPLICATION_NAME="Aamati" \
+  -DJUCE_ENABLE_MODULE_SOURCE_GROUPS=ON \
+  -DJUCE_BUILD_VST3_PLUGIN=ON \
+  -DJUCE_BUILD_PLUGIN_STANDALONE=ON \
+  -DCMAKE_BUILD_TYPE=Release
+
+cmake --build build --config Release
+```
+
+## Run standalone build output
+
+```bash
+./build/Aamati_artefacts/Standalone/Aamati
+```
+
+(Exact artefact path may differ by OS and generator.)
+
+## Python environment (`aamati_ml`)
+
+```bash
+cd aamati_ml
+python3 -m venv venv
+source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install pretty_midi
+# ... install other deps as needed ...
+deactivate
+```
+
+---
+
+Legacy notes were merged from `CommandForStarting.txt` and `install_commands.txt`. Prefer the paths above for new setups.
