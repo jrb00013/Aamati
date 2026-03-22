@@ -58,7 +58,9 @@ AamatiAudioProcessor::AamatiAudioProcessor()
             juce::NormalisableRange<float>(0.0f, 1.0f, 0.01f), 1.0f),
         std::make_unique<juce::AudioParameterFloat>(
             "autotuneSpeed", "Retune Speed",
-            juce::NormalisableRange<float>(0.0f, 0.99f, 0.01f), 0.15f)
+            juce::NormalisableRange<float>(0.0f, 0.99f, 0.01f), 0.15f),
+        std::make_unique<juce::AudioParameterBool>(
+            "autotuneSpectral", "Spectral STFT", false)
     })
 {
 }
@@ -173,9 +175,10 @@ void AamatiAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
         scaleIdx = juce::jlimit(0, 2, (int) std::lround(p->convertFrom0to1(p->getValue())));
     const float atStrength = parameters.getRawParameterValue("autotuneStrength")->load();
     const float atSpeed = parameters.getRawParameterValue("autotuneSpeed")->load();
+    const bool spectral = parameters.getRawParameterValue("autotuneSpectral")->load() > 0.5f;
 
     pitchCorrector.processStereo(buffer.getWritePointer(0), buffer.getWritePointer(1), buffer.getNumSamples(),
-                                 keyIdx, scaleIdx, atStrength, atSpeed, autotuneOn);
+                                 keyIdx, scaleIdx, atStrength, atSpeed, autotuneOn, spectral);
     
     // ML Processing
     bool mlEnabled = parameters.getRawParameterValue("mlEnabled")->load() > 0.5f;

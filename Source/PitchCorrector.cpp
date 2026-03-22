@@ -13,11 +13,18 @@ void PitchCorrector::prepare(double sampleRate, int samplesPerBlock)
     yin.prepare(sampleRate, samplesPerBlock * 2);
     shifterL.prepare(sampleRate, samplesPerBlock);
     shifterR.prepare(sampleRate, samplesPerBlock);
+    stftL.prepare(sampleRate, samplesPerBlock);
+    stftR.prepare(sampleRate, samplesPerBlock);
+    shifterL.reset();
+    shifterR.reset();
+    stftL.reset();
+    stftR.reset();
     smoothedRatio = 1.0f;
 }
 
 void PitchCorrector::processStereo(float* left, float* right, int numSamples, int keyIndex,
-                                   int scaleMode, float strength, float retuneSpeed, bool enabled)
+                                   int scaleMode, float strength, float retuneSpeed, bool enabled,
+                                   bool useSpectral)
 {
     if (!enabled || left == nullptr || right == nullptr || numSamples <= 0)
         return;
@@ -57,8 +64,16 @@ void PitchCorrector::processStereo(float* left, float* right, int numSamples, in
     const float coeff = juce::jmap(retuneSpeed, 0.0f, 0.99f, 0.01f, 0.45f);
     smoothedRatio += (ratio - smoothedRatio) * coeff;
 
-    shifterL.process(left, numSamples, smoothedRatio);
-    shifterR.process(right, numSamples, smoothedRatio);
+    if (useSpectral)
+    {
+        stftL.process(left, numSamples, smoothedRatio);
+        stftR.process(right, numSamples, smoothedRatio);
+    }
+    else
+    {
+        shifterL.process(left, numSamples, smoothedRatio);
+        shifterR.process(right, numSamples, smoothedRatio);
+    }
 
     if (strength < 1.0f)
     {

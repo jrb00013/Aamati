@@ -75,6 +75,7 @@ set(AAMATI_SOURCES
     Source/AIMidiGenerator.cpp
     Source/YinPitchTracker.cpp
     Source/GranularPitchShifter.cpp
+    Source/StftPitchShifter.cpp
     Source/PitchCorrector.cpp)
 
 target_sources(Aamati PRIVATE ${AAMATI_SOURCES})

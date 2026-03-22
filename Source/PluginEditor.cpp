@@ -106,11 +106,11 @@ AamatiAudioProcessorEditor::AamatiAudioProcessorEditor(AamatiAudioProcessor& p)
     
     if (useModernUI)
     {
-        pluginResizeLimits.setMinimumSize(1024, 680);
+        pluginResizeLimits.setMinimumSize(1280, 720);
         pluginResizeLimits.setMaximumSize(4000, 2400);
         setConstrainer(&pluginResizeLimits);
         setResizable(true, true);
-        setSize(1480, 900);
+        setSize(1680, 960);
     }
     else
     {
