@@ -67,7 +67,7 @@ if(UNIX)
 endif()
 
 # === Copy ONNX model to build Resources ===
-set(MODEL_PATH "${CMAKE_CURRENT_SOURCE_DIR}/MLPython/groove_mood_model.onnx")
+set(MODEL_PATH "${CMAKE_CURRENT_SOURCE_DIR}/aamati_ml/groove_mood_model.onnx")
 set(DEST_PATH "${CMAKE_CURRENT_BINARY_DIR}/Resources")
 
 file(MAKE_DIRECTORY ${DEST_PATH})
