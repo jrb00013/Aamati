@@ -950,7 +950,7 @@ void ModernUI::drawTimelineWorkspace(juce::Graphics& g, juce::Rectangle<int> bou
         g.drawVerticalLine(juce::roundToInt(x), r.getY() + 18.0f, r.getBottom() - 10.0f);
     }
 
-    const int lanes = 5;
+    const int lanes = kMixerChannels;
     float laneH = (r.getHeight() - 30.0f) / (float) lanes;
     for (int i = 0; i <= lanes; ++i)
     {

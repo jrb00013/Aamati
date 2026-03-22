@@ -88,7 +88,15 @@ AamatiAudioProcessorEditor::AamatiAudioProcessorEditor(AamatiAudioProcessor& p)
       mlSensitivityAttachment(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
           audioProcessor.parameters, "mlSensitivity", mlSensitivitySlider)),
       mlEnabledAttachment(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
-          audioProcessor.parameters, "mlEnabled", mlEnabledButton))
+          audioProcessor.parameters, "mlEnabled", mlEnabledButton)),
+      autotuneEnabledAttachment(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
+          audioProcessor.parameters, "autotuneEnabled", autotuneEnabledButton)),
+      autotuneSpectralAttachment(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
+          audioProcessor.parameters, "autotuneSpectral", autotuneSpectralButton)),
+      autotuneStrengthAttachment(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
+          audioProcessor.parameters, "autotuneStrength", autotuneStrengthSlider)),
+      autotuneSpeedAttachment(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
+          audioProcessor.parameters, "autotuneSpeed", autotuneSpeedSlider))
 {
     setLookAndFeel(&customLookAndFeel);
     
@@ -114,7 +122,7 @@ AamatiAudioProcessorEditor::AamatiAudioProcessorEditor(AamatiAudioProcessor& p)
     }
     else
     {
-        setSize(600, 500);
+        setSize(600, 620);
     }
 
     // Title
@@ -165,6 +173,55 @@ AamatiAudioProcessorEditor::AamatiAudioProcessorEditor(AamatiAudioProcessor& p)
     mlEnabledButton.setColour(juce::ToggleButton::textColourId, juce::Colours::white);
     mlEnabledButton.setColour(juce::ToggleButton::tickColourId, juce::Colour(255, 128, 0));
     addAndMakeVisible(mlEnabledButton);
+
+    autotuneSectionLabel.setText("AUTOTUNE", juce::dontSendNotification);
+    autotuneSectionLabel.setFont(juce::Font(juce::FontOptions().withHeight(14.0f).withStyle("Bold")));
+    autotuneSectionLabel.setColour(juce::Label::textColourId, juce::Colour(255, 128, 0));
+    autotuneSectionLabel.setJustificationType(juce::Justification::centredLeft);
+
+    autotuneEnabledButton.setButtonText("On");
+    autotuneSpectralButton.setButtonText("Spectral (STFT)");
+    autotuneEnabledButton.setColour(juce::ToggleButton::textColourId, juce::Colours::white);
+    autotuneSpectralButton.setColour(juce::ToggleButton::textColourId, juce::Colours::white);
+    autotuneEnabledButton.setColour(juce::ToggleButton::tickColourId, juce::Colour(255, 128, 0));
+    autotuneSpectralButton.setColour(juce::ToggleButton::tickColourId, juce::Colour(255, 128, 0));
+
+    autotuneKeyLabel.setText("Key", juce::dontSendNotification);
+    autotuneScaleLabel.setText("Scale", juce::dontSendNotification);
+    autotuneStrengthLabel.setText("Mix", juce::dontSendNotification);
+    autotuneSpeedLabel.setText("Speed", juce::dontSendNotification);
+    for (auto* l : { &autotuneKeyLabel, &autotuneScaleLabel, &autotuneStrengthLabel, &autotuneSpeedLabel })
+    {
+        l->setFont(juce::Font(juce::FontOptions().withHeight(11.0f)));
+        l->setColour(juce::Label::textColourId, juce::Colour(200, 200, 200));
+        l->setJustificationType(juce::Justification::centredLeft);
+    }
+
+    autotuneStrengthSlider.setSliderStyle(juce::Slider::LinearHorizontal);
+    autotuneStrengthSlider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 44, 18);
+    autotuneSpeedSlider.setSliderStyle(juce::Slider::LinearHorizontal);
+    autotuneSpeedSlider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 44, 18);
+
+    autotuneKeyBox.addItemList(juce::StringArray{"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"}, 1);
+    autotuneScaleBox.addItemList(juce::StringArray{"Major","Natural Minor","Chromatic"}, 1);
+
+    autotuneKeyAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
+        audioProcessor.parameters, "autotuneKey", autotuneKeyBox);
+    autotuneScaleAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
+        audioProcessor.parameters, "autotuneScale", autotuneScaleBox);
+
+    addAndMakeVisible(autotunePanel);
+    autotunePanel.addAndMakeVisible(autotuneSectionLabel);
+    autotunePanel.addAndMakeVisible(autotuneEnabledButton);
+    autotunePanel.addAndMakeVisible(autotuneSpectralButton);
+    autotunePanel.addAndMakeVisible(autotuneKeyLabel);
+    autotunePanel.addAndMakeVisible(autotuneKeyBox);
+    autotunePanel.addAndMakeVisible(autotuneScaleLabel);
+    autotunePanel.addAndMakeVisible(autotuneScaleBox);
+    autotunePanel.addAndMakeVisible(autotuneStrengthLabel);
+    autotunePanel.addAndMakeVisible(autotuneStrengthSlider);
+    autotunePanel.addAndMakeVisible(autotuneSpeedLabel);
+    autotunePanel.addAndMakeVisible(autotuneSpeedSlider);
 
     // Mood display label
     moodLabel.setText("MOOD: --", juce::dontSendNotification);
@@ -297,11 +354,39 @@ void AamatiAudioProcessorEditor::timerCallback()
     }
 }
 
+void AamatiAudioProcessorEditor::layoutAutotuneControls()
+{
+    auto a = autotunePanel.getLocalBounds().reduced(10, 6);
+    autotuneSectionLabel.setBounds(a.removeFromTop(16));
+    a.removeFromTop(2);
+
+    auto row1 = a.removeFromTop(30);
+    autotuneEnabledButton.setBounds(row1.removeFromLeft(72).reduced(0, 2));
+    autotuneSpectralButton.setBounds(row1.removeFromLeft(150).reduced(0, 2));
+    autotuneKeyLabel.setBounds(row1.removeFromLeft(32).reduced(0, 4));
+    autotuneKeyBox.setBounds(row1.removeFromLeft(52).reduced(0, 2));
+    autotuneScaleLabel.setBounds(row1.removeFromLeft(40).reduced(0, 4));
+    autotuneScaleBox.setBounds(row1.reduced(0, 2));
+
+    a.removeFromTop(4);
+    auto row2 = a.removeFromTop(36);
+    const int labelCol = 40;
+    autotuneStrengthLabel.setBounds(row2.removeFromLeft(labelCol).reduced(0, 6));
+    autotuneStrengthSlider.setBounds(row2.removeFromLeft(juce::jmax(120, row2.getWidth() / 2 - 20)).reduced(4, 0));
+    autotuneSpeedLabel.setBounds(row2.removeFromLeft(44).reduced(0, 6));
+    autotuneSpeedSlider.setBounds(row2.reduced(4, 0));
+}
+
 void AamatiAudioProcessorEditor::paint(juce::Graphics& g)
 {
     if (useModernUI)
     {
         g.fillAll(juce::Colour(0xff07090e));
+        auto bottom = getLocalBounds().removeFromBottom(120);
+        g.setColour(juce::Colour(0xff12151e));
+        g.fillRect(bottom);
+        g.setColour(juce::Colour(0xff2a3140));
+        g.drawHorizontalLine(bottom.getY(), (float)bottom.getX(), (float)bottom.getRight());
         return;
     }
 
@@ -337,8 +422,11 @@ void AamatiAudioProcessorEditor::resized()
 {
     if (useModernUI && modernUI)
     {
-        // Use modern UI layout
-        modernUI->setBounds(getLocalBounds());
+        auto r = getLocalBounds();
+        auto bottom = r.removeFromBottom(120);
+        modernUI->setBounds(r);
+        autotunePanel.setBounds(bottom);
+        layoutAutotuneControls();
     }
     else
     {
@@ -359,6 +447,10 @@ void AamatiAudioProcessorEditor::resized()
         
         auto featuresArea = statusSection.removeFromTop(25);
         featuresLabel.setBounds(featuresArea);
+
+        auto autotuneArea = bounds.removeFromBottom(100);
+        autotunePanel.setBounds(autotuneArea);
+        layoutAutotuneControls();
         
         // Control section
         auto controlArea = bounds.withSizeKeepingCentre(500, 300);

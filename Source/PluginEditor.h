@@ -48,7 +48,29 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> lowPassAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> mlSensitivityAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> mlEnabledAttachment;
-    
+
+    juce::Component autotunePanel;
+    juce::Label autotuneSectionLabel;
+    juce::ToggleButton autotuneEnabledButton;
+    juce::ToggleButton autotuneSpectralButton;
+    juce::ComboBox autotuneKeyBox;
+    juce::ComboBox autotuneScaleBox;
+    juce::Slider autotuneStrengthSlider;
+    juce::Slider autotuneSpeedSlider;
+    juce::Label autotuneKeyLabel;
+    juce::Label autotuneScaleLabel;
+    juce::Label autotuneStrengthLabel;
+    juce::Label autotuneSpeedLabel;
+
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> autotuneEnabledAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> autotuneSpectralAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> autotuneKeyAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> autotuneScaleAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> autotuneStrengthAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> autotuneSpeedAttachment;
+
+    void layoutAutotuneControls();
+
     void timerCallback() override;
     
     // Advanced UI Components
