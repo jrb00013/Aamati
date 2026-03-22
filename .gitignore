@@ -5,6 +5,7 @@ MusicGroovesMidi/ProcessedMIDIs/*.mid
 MusicGroovesMidi/TrainingMIDIs/*.mid
 MusicGroovesMidi/TrainingMIDIs/*.midi
 __pycache__/
+build/
 *.csv
 .cursor 
 .vscode
