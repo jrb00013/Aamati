@@ -3,6 +3,49 @@
 
 namespace
 {
+class BrowserListModelImpl : public juce::ListBoxModel
+{
+public:
+    int getNumRows() override { return 28; }
+
+    void paintListBoxItem(int row, juce::Graphics& g, int width, int height, bool selected) override
+    {
+        if (width <= 0 || height <= 0)
+            return;
+        auto r = juce::Rectangle<int>(0, 0, width, height).toFloat();
+        if (selected)
+        {
+            g.setColour(juce::Colour(0xff2a3344));
+            g.fillRoundedRectangle(r.reduced(1.0f), 4.0f);
+            g.setColour(juce::Colour(0xffff6b35).withAlpha(0.35f));
+            g.drawRoundedRectangle(r.reduced(1.0f), 4.0f, 1.0f);
+        }
+        else if ((row & 1) == 0)
+        {
+            g.setColour(juce::Colour(0xff1a1f28).withAlpha(0.9f));
+            g.fillRoundedRectangle(r.reduced(1.0f), 4.0f);
+        }
+
+        static const char* names[] = {
+            "Factory/Kick_Classic.wav", "Factory/Snare_Tight.wav", "Factory/Hat_Closed_01.wav",
+            "User/Stem_vox_take3.wav", "User/Guitar_room.wav", "Imports/MIDI_bridge.mid",
+            "Presets/Pad_Warm.bin", "Presets/Bass_Sub_A", "Loops/Drums_120.wav",
+            "Loops/Perc_shaker.wav", "One-shots/Clap_verb.wav", "Mood/cache/analysis.json",
+        };
+        const int n = (int) (sizeof(names) / sizeof(names[0]));
+        juce::String line = juce::String(names[row % n]);
+
+        g.setColour(selected ? juce::Colour(0xffffe8df) : juce::Colour(0xffb8c0d0));
+        g.setFont(juce::Font(juce::FontOptions(12.0f)));
+        g.drawText(line, 8, 0, width - 12, height, juce::Justification::centredLeft, true);
+
+        g.setColour(juce::Colour(0xff5a6578));
+        g.setFont(juce::Font(juce::FontOptions(10.0f)));
+        const juce::String meta = juce::String(48 + (row * 13) % 420) + " KB";
+        g.drawText(meta, 8, 0, width - 16, height, juce::Justification::centredRight, true);
+    }
+};
+
 struct DetailPanel : public juce::Component
 {
     std::function<void(juce::Rectangle<int>)> onLayout;
@@ -30,11 +73,29 @@ struct ModernUI::ModernUILookAndFeel : juce::LookAndFeel_V4
         setColour(juce::PopupMenu::textColourId, ui.style.secondary);
         setColour(juce::PopupMenu::highlightedBackgroundColourId, ui.style.primary.withAlpha(0.2f));
         setColour(juce::PopupMenu::highlightedTextColourId, ui.style.primaryBright);
+        setColour(juce::TabbedComponent::backgroundColourId, ui.style.surface);
+        setColour(juce::TabbedButtonBar::tabOutlineColourId, ui.style.borderSubtle);
+        setColour(juce::TabbedButtonBar::frontColourId, ui.style.surfaceElevated);
+        setColour(juce::TabbedButtonBar::tabTextColourId, ui.style.muted);
     }
 
     void drawButtonBackground(juce::Graphics& g, juce::Button& button, const juce::Colour& backgroundColour,
                               bool isHighlighted, bool isDown) override
     {
+        if (button.getParentComponent() == &ui.menuBarPanel)
+        {
+            auto bounds = button.getLocalBounds().toFloat();
+            if (isHighlighted || isDown)
+                g.setColour(ui.style.primary.withAlpha(0.12f));
+            else
+                g.setColour(juce::Colours::transparentBlack);
+            g.fillRoundedRectangle(bounds, 4.0f);
+            g.setColour(isHighlighted ? ui.style.primaryBright : ui.style.muted);
+            g.setFont(ui.style.smallFont);
+            g.drawText(button.getButtonText(), bounds, juce::Justification::centred);
+            return;
+        }
+
         auto bounds = button.getLocalBounds().toFloat().reduced(0.5f);
         const float corner = (button.getParentComponent() == &ui.transportRow) ? 6.0f : 8.0f;
         juce::Colour base = backgroundColour;
@@ -158,6 +219,8 @@ ModernUI::ModernUI()
 
 ModernUI::~ModernUI()
 {
+    browserListBox.setModel(nullptr);
+    browserListModel.reset();
     stopTimer();
     setLookAndFeel(nullptr);
 }
@@ -168,25 +231,94 @@ void ModernUI::timerCallback()
     if (playheadPhase > 1.0f)
         playheadPhase -= 1.0f;
 
+    ++uiAnimTick;
+    const float cpu = juce::jlimit(0.04f, 0.22f,
+                                     0.11f + 0.06f * std::sin(playheadPhase * juce::MathConstants<float>::twoPi));
+    const float dsp = juce::jlimit(0.18f, 0.62f,
+                                   0.36f + 0.14f * std::sin(0.6f + playheadPhase * juce::MathConstants<float>::twoPi * 0.8f));
+    const float ioMs = 11.5f + 1.2f * std::sin(0.3f + playheadPhase * juce::MathConstants<float>::twoPi);
+    cpuLabel.setText("CPU " + juce::String(cpu * 100.0f, 1) + "%", juce::dontSendNotification);
+    dspLabel.setText("DSP " + juce::String(dsp * 100.0f, 0) + "%", juce::dontSendNotification);
+    latencyLabel.setText("I/O " + juce::String(ioMs, 1) + " ms", juce::dontSendNotification);
+
+    const int dockTab = leftDockTabs.getCurrentTabIndex();
+    if (dockTab != lastLeftDockTabIndex)
+    {
+        lastLeftDockTabIndex = dockTab;
+        resized();
+    }
+
+    if ((uiAnimTick % 72) == 0)
+    {
+        static const char* hints[] = {
+            "Tip: Browser lists factory and user assets — import MIDI from the header.",
+            "Tip: Modules tab holds all processors; the center panel shows the active module.",
+            "Tip: Use workspace tabs (SESSION / PIANO / MIX / POOL) to change the main view.",
+            "Tip: Mixer strip is always at the bottom — adjust macros after setting levels.",
+        };
+        hintLabel.setText(hints[(uiAnimTick / 72) % 4], juce::dontSendNotification);
+    }
+
     meterL = 0.28f + 0.5f * (0.5f + 0.5f * std::sin(playheadPhase * juce::MathConstants<float>::twoPi));
     meterR = 0.28f + 0.5f * (0.5f + 0.5f * std::sin(0.7f + playheadPhase * juce::MathConstants<float>::twoPi));
+
+    for (int i = 0; i < kMixerChannels; ++i)
+    {
+        channelMeterLevels[(size_t) i] =
+            juce::jlimit(0.05f, 1.0f,
+                         0.15f + 0.78f * (0.5f + 0.5f * std::sin(playheadPhase * juce::MathConstants<float>::twoPi +
+                                                                   (float) i * 0.51f)));
+    }
 
     if (!zoneTimeline.isEmpty())
         repaint(zoneTimeline.expanded(2));
     if (!rightInspector.getBounds().isEmpty())
         repaint(rightInspector.getBounds());
+    if (!controlPanel.getBounds().isEmpty())
+        repaint(controlPanel.getBounds());
 }
 
 void ModernUI::setupUI()
 {
-    setSize(1680, 960);
+    setSize(1920, 1000);
 
     addAndMakeVisible(headerPanel);
+    addAndMakeVisible(menuBarPanel);
     addAndMakeVisible(moodPanel);
     addAndMakeVisible(editToolbar);
-    addAndMakeVisible(navViewport);
+    addAndMakeVisible(workspaceTabBar);
+
+    browserSectionLabel.setText("Locations & samples", juce::dontSendNotification);
+    browserSectionLabel.setFont(style.smallFont.boldened());
+    browserSectionLabel.setJustificationType(juce::Justification::centredLeft);
+    browserSectionLabel.setColour(juce::Label::textColourId, style.secondary);
+    browserSectionLabel.setColour(juce::Label::backgroundColourId, juce::Colours::transparentBlack);
+    browserTabContent.addAndMakeVisible(browserSectionLabel);
+
+    browserSearchLabel.setText("Search  ·  Ctrl+F", juce::dontSendNotification);
+    browserSearchLabel.setFont(style.smallFont);
+    browserSearchLabel.setJustificationType(juce::Justification::centredLeft);
+    browserSearchLabel.setColour(juce::Label::textColourId, style.muted);
+    browserSearchLabel.setColour(juce::Label::backgroundColourId, style.surface.darker(0.12f));
+    browserTabContent.addAndMakeVisible(browserSearchLabel);
+
+    browserListModel = std::make_unique<BrowserListModelImpl>();
+    browserListBox.setModel(browserListModel.get());
+    browserListBox.setRowHeight(26);
+    browserListBox.setColour(juce::ListBox::backgroundColourId, style.surfaceElevated);
+    browserListBox.setColour(juce::ListBox::outlineColourId, style.borderSubtle);
+    browserTabContent.addAndMakeVisible(browserListBox);
+
+    modulesTabContainer.addAndMakeVisible(navViewport);
     navViewport.setViewedComponent(&navContent, false);
     navViewport.setScrollBarsShown(true, false);
+
+    leftDockTabs.setTabBarDepth(32);
+    leftDockTabs.addTab("Browser", juce::Colours::transparentBlack, &browserTabContent, false);
+    leftDockTabs.addTab("Modules", juce::Colours::transparentBlack, &modulesTabContainer, false);
+    leftDockTabs.setCurrentTabIndex(1);
+    addAndMakeVisible(leftDockTabs);
+
     addAndMakeVisible(trackListPanel);
     addAndMakeVisible(featurePanel);
     addAndMakeVisible(rightInspector);
@@ -222,6 +354,27 @@ void ModernUI::setupUI()
     bpmHeaderLabel.setColour(juce::Label::backgroundColourId, juce::Colours::transparentBlack);
     headerPanel.addAndMakeVisible(bpmHeaderLabel);
 
+    cpuLabel.setText("CPU — %", juce::dontSendNotification);
+    cpuLabel.setFont(style.monoFont.withHeight(11.5f));
+    cpuLabel.setJustificationType(juce::Justification::centred);
+    cpuLabel.setColour(juce::Label::textColourId, style.muted);
+    cpuLabel.setColour(juce::Label::backgroundColourId, juce::Colours::transparentBlack);
+    headerPanel.addAndMakeVisible(cpuLabel);
+
+    dspLabel.setText("DSP — %", juce::dontSendNotification);
+    dspLabel.setFont(style.monoFont.withHeight(11.5f));
+    dspLabel.setJustificationType(juce::Justification::centred);
+    dspLabel.setColour(juce::Label::textColourId, style.muted);
+    dspLabel.setColour(juce::Label::backgroundColourId, juce::Colours::transparentBlack);
+    headerPanel.addAndMakeVisible(dspLabel);
+
+    latencyLabel.setText("I/O — ms", juce::dontSendNotification);
+    latencyLabel.setFont(style.monoFont.withHeight(11.5f));
+    latencyLabel.setJustificationType(juce::Justification::centred);
+    latencyLabel.setColour(juce::Label::textColourId, style.accent);
+    latencyLabel.setColour(juce::Label::backgroundColourId, juce::Colours::transparentBlack);
+    headerPanel.addAndMakeVisible(latencyLabel);
+
     uploadButton.setButtonText("Import MIDI");
     uploadButton.setColour(juce::TextButton::buttonColourId, style.surfaceElevated);
     uploadButton.setColour(juce::TextButton::textColourOnId, style.primaryBright);
@@ -241,6 +394,35 @@ void ModernUI::setupUI()
     settingsButton.setColour(juce::TextButton::textColourOnId, style.primaryBright);
     settingsButton.setColour(juce::TextButton::textColourOffId, style.muted);
     headerPanel.addAndMakeVisible(settingsButton);
+
+    {
+        juce::TextButton* menuBtns[] = {&menuFile, &menuEdit, &menuView, &menuTrack, &menuOptions, &menuHelp};
+        const char* menuTitles[] = {"File", "Edit", "View", "Track", "Options", "Help"};
+        for (int i = 0; i < 6; ++i)
+        {
+            menuBtns[i]->setButtonText(menuTitles[i]);
+            menuBtns[i]->setColour(juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
+            menuBtns[i]->setColour(juce::TextButton::textColourOnId, style.secondary);
+            menuBtns[i]->setColour(juce::TextButton::textColourOffId, style.muted);
+            menuBarPanel.addAndMakeVisible(*menuBtns[i]);
+        }
+    }
+
+    tabSession.setButtonText("SESSION");
+    tabPiano.setButtonText("PIANO");
+    tabMixer.setButtonText("MIX");
+    tabPool.setButtonText("POOL");
+    tabSession.onClick = [this] { setWorkspaceView(WorkspaceView::session); };
+    tabPiano.onClick = [this] { setWorkspaceView(WorkspaceView::piano); };
+    tabMixer.onClick = [this] { setWorkspaceView(WorkspaceView::mixer); };
+    tabPool.onClick = [this] { setWorkspaceView(WorkspaceView::pool); };
+    for (auto* t : {&tabSession, &tabPiano, &tabMixer, &tabPool})
+    {
+        t->setColour(juce::TextButton::buttonColourId, style.surfaceElevated);
+        t->setColour(juce::TextButton::textColourOnId, style.primaryBright);
+        t->setColour(juce::TextButton::textColourOffId, style.muted);
+        workspaceTabBar.addAndMakeVisible(*t);
+    }
 
     moodTitleLabel.setText("Live mood engine", juce::dontSendNotification);
     moodTitleLabel.setFont(style.bodyFont.boldened());
@@ -493,6 +675,14 @@ void ModernUI::setupUI()
     statusMainLabel.setColour(juce::Label::textColourId, style.secondary);
     statusPanel.addAndMakeVisible(statusMainLabel);
 
+    hintLabel.setText("Tip: use the Browser / Modules tabs on the left to load assets or open processors.",
+                      juce::dontSendNotification);
+    hintLabel.setFont(style.smallFont.italicised());
+    hintLabel.setJustificationType(juce::Justification::centred);
+    hintLabel.setColour(juce::Label::textColourId, style.muted.withMultipliedBrightness(1.08f));
+    hintLabel.setColour(juce::Label::backgroundColourId, juce::Colours::transparentBlack);
+    statusPanel.addAndMakeVisible(hintLabel);
+
     versionLabel.setText("Aamati 1.1  ·  build UI", juce::dontSendNotification);
     versionLabel.setFont(style.subtitleFont);
     versionLabel.setJustificationType(juce::Justification::centredRight);
@@ -501,6 +691,7 @@ void ModernUI::setupUI()
 
     createFeatureButtons();
     createFeaturePanels();
+    refreshTabColours();
 }
 
 void ModernUI::createFeatureButtons()
@@ -937,53 +1128,80 @@ void ModernUI::drawPanelCard(juce::Graphics& g, juce::Rectangle<int> bounds, boo
 
 void ModernUI::drawTimelineWorkspace(juce::Graphics& g, juce::Rectangle<int> bounds) const
 {
-    auto r = bounds.toFloat().reduced(8.0f);
+    auto outer = bounds.toFloat().reduced(8.0f);
     g.setColour(style.surface.darker(0.12f));
-    g.fillRoundedRectangle(r, 8.0f);
+    g.fillRoundedRectangle(outer, 8.0f);
 
+    auto ruler = outer.removeFromTop(22.0f);
+    g.setColour(style.surfaceElevated.withAlpha(0.5f));
+    g.fillRoundedRectangle(ruler, 6.0f);
+    g.setColour(style.muted);
+    g.setFont(style.subtitleFont);
     const int bars = 16;
+    const float bw = ruler.getWidth() / (float) bars;
+    for (int b = 0; b < bars; ++b)
+    {
+        auto cell = ruler.removeFromLeft(bw);
+        g.drawText(juce::String(b + 1), cell.reduced(2.0f, 0.0f), juce::Justification::centred);
+    }
+
+    g.setFont(style.subtitleFont);
+    g.setColour(style.muted.withAlpha(0.7f));
+    g.drawText("1.1.00 · 4/4 · 16 bars", outer.removeFromTop(16.0f).reduced(10.0f, 0.0f),
+               juce::Justification::centredRight);
+
+    auto r = outer;
     const float w = r.getWidth() / (float) bars;
     for (int i = 0; i <= bars; ++i)
     {
         float x = r.getX() + w * (float) i;
         g.setColour(style.timelineGrid.withAlpha(i % 4 == 0 ? 0.55f : 0.2f));
-        g.drawVerticalLine(juce::roundToInt(x), r.getY() + 18.0f, r.getBottom() - 10.0f);
+        g.drawVerticalLine(juce::roundToInt(x), r.getY() + 2.0f, r.getBottom() - 8.0f);
     }
 
     const int lanes = kMixerChannels;
-    float laneH = (r.getHeight() - 30.0f) / (float) lanes;
+    float laneH = (r.getHeight() - 6.0f) / (float) lanes;
     for (int i = 0; i <= lanes; ++i)
     {
-        float y = r.getY() + 22.0f + laneH * (float) i;
+        float y = r.getY() + 2.0f + laneH * (float) i;
         g.setColour(style.borderSubtle.withAlpha(0.35f));
         g.drawHorizontalLine(y, r.getX() + 6.0f, r.getRight() - 6.0f);
     }
 
     juce::Random rng(0x451);
+    const char* clipNames[] = {"Kick loop", "Bass line", "Chord pad", "Lead hook", "Noise", "Riser", "FX", "Bus"};
     for (int lane = 0; lane < lanes; ++lane)
     {
-        float y = r.getY() + 26.0f + laneH * (float) lane + laneH * 0.55f;
+        float y0 = r.getY() + 4.0f + laneH * (float) lane;
+        float clipW = w * (3.0f + (float) (lane % 4));
+        float x0 = r.getX() + 10.0f + (float) lane * 18.0f;
+        auto clip = juce::Rectangle<float>(x0, y0 + 3.0f, r.getRight() - x0 - 14.0f, laneH - 8.0f);
+        clip = clip.withWidth(juce::jmin(clip.getWidth(), clipW));
+        g.setColour(style.accent.withAlpha(0.22f + 0.06f * (float) lane));
+        g.fillRoundedRectangle(clip, 4.0f);
+        g.setColour(style.primary.withAlpha(0.55f));
+        g.drawRoundedRectangle(clip, 4.0f, 1.0f);
+        g.setColour(style.secondary);
+        g.setFont(style.subtitleFont);
+        g.drawText(clipNames[lane], clip.reduced(6.0f, 2.0f), juce::Justification::centredLeft);
+
+        float y = y0 + laneH * 0.55f;
         juce::Path wave;
-        wave.startNewSubPath(r.getX() + 10.0f, y);
-        for (float x = r.getX() + 10.0f; x < r.getRight() - 10.0f; x += 6.0f)
+        wave.startNewSubPath(clip.getRight() + 8.0f, y);
+        for (float x = clip.getRight() + 8.0f; x < r.getRight() - 10.0f; x += 6.0f)
         {
-            float n = 0.35f * (float) rng.nextFloat() * laneH;
+            float n = 0.25f * (float) rng.nextFloat() * laneH;
             wave.lineTo(x, y - n);
         }
-        g.setColour(style.accent.withAlpha(0.18f + 0.1f * (float) lane));
-        g.strokePath(wave, juce::PathStrokeType(2.0f));
+        g.setColour(style.accent.withAlpha(0.2f));
+        g.strokePath(wave, juce::PathStrokeType(1.6f));
     }
 
     float px = r.getX() + 12.0f + playheadPhase * (r.getWidth() - 24.0f);
     g.setColour(style.primaryBright.withAlpha(0.95f));
-    g.drawLine(px, r.getY() + 16.0f, px, r.getBottom() - 8.0f, 2.0f);
+    g.drawLine(px, r.getY() + 2.0f, px, r.getBottom() - 6.0f, 2.0f);
     g.setColour(style.primaryBright.withAlpha(0.35f));
-    g.fillEllipse(px - 4.0f, r.getY() + 10.0f, 8.0f, 8.0f);
-
-    g.setColour(style.muted);
-    g.setFont(style.subtitleFont);
-    g.drawText("ARRANGEMENT OVERVIEW · 4/4 · 16 BARS", r.removeFromTop(16.0f).reduced(10.0f, 0.0f),
-               juce::Justification::centredLeft);
+    g.fillEllipse(px - 4.0f, r.getY() - 2.0f, 8.0f, 8.0f);
 }
 
 void ModernUI::drawInspectorFace(juce::Graphics& g, juce::Rectangle<int> bounds) const
@@ -1053,25 +1271,190 @@ void ModernUI::drawEditToolbarLine(juce::Graphics& g, juce::Rectangle<int> bound
     g.drawLine(r.getX() + 12.0f, r.getBottom() - 1.0f, r.getRight() - 12.0f, r.getBottom() - 1.0f, 1.0f);
 }
 
+void ModernUI::drawMenuBarChrome(juce::Graphics& g, juce::Rectangle<int> bounds) const
+{
+    auto r = bounds.toFloat();
+    g.setColour(style.borderSubtle.withAlpha(0.45f));
+    g.drawLine(r.getX() + 10.0f, r.getBottom() - 1.0f, r.getRight() - 10.0f, r.getBottom() - 1.0f, 1.0f);
+}
+
+void ModernUI::drawPianoRollWorkspace(juce::Graphics& g, juce::Rectangle<int> bounds) const
+{
+    auto outer = bounds.toFloat().reduced(8.0f);
+    g.setColour(style.muted);
+    g.setFont(style.subtitleFont);
+    g.drawText("PIANO ROLL · NOTE EDIT (UI PREVIEW)", outer.removeFromTop(18.0f).reduced(8.0f, 0.0f),
+               juce::Justification::centredLeft);
+
+    const float keyW = 52.0f;
+    auto keys = outer.removeFromLeft(keyW);
+    auto roll = outer;
+
+    g.setColour(style.surface.darker(0.15f));
+    g.fillRoundedRectangle(keys, 6.0f);
+    for (int k = 0; k < 24; ++k)
+    {
+        bool black = ((k % 12) == 1 || (k % 12) == 3 || (k % 12) == 6 || (k % 12) == 8 || (k % 12) == 10);
+        float y = keys.getY() + (float) k / 24.0f * keys.getHeight();
+        float h = keys.getHeight() / 24.0f;
+        g.setColour(black ? style.backgroundDeep : style.surfaceElevated);
+        g.fillRect(keys.withY(y).withHeight(h));
+    }
+
+    g.setColour(style.surface.darker(0.12f));
+    g.fillRoundedRectangle(roll, 8.0f);
+    g.setColour(style.borderSubtle.withAlpha(0.4f));
+    g.drawRoundedRectangle(roll, 8.0f, 1.0f);
+
+    const int cols = 32;
+    float cw = roll.getWidth() / (float) cols;
+    for (int c = 0; c <= cols; ++c)
+    {
+        float x = roll.getX() + cw * (float) c;
+        g.setColour(style.timelineGrid.withAlpha(c % 4 == 0 ? 0.45f : 0.12f));
+        g.drawVerticalLine(juce::roundToInt(x), roll.getY() + 4.0f, roll.getBottom() - 4.0f);
+    }
+
+    juce::Random rng(0x88);
+    for (int n = 0; n < 42; ++n)
+    {
+        float nx = roll.getX() + rng.nextFloat() * (roll.getWidth() - 40.0f);
+        float ny = roll.getY() + rng.nextFloat() * (roll.getHeight() - 20.0f);
+        auto note = juce::Rectangle<float>(nx, ny, 28.0f + rng.nextFloat() * 40.0f, 10.0f);
+        g.setColour(style.accent.withAlpha(0.35f + rng.nextFloat() * 0.4f));
+        g.fillRoundedRectangle(note, 3.0f);
+        g.setColour(style.primaryBright.withAlpha(0.5f));
+        g.drawRoundedRectangle(note, 3.0f, 1.0f);
+    }
+}
+
+void ModernUI::drawMixerWorkspace(juce::Graphics& g, juce::Rectangle<int> bounds) const
+{
+    auto full = bounds.toFloat().reduced(10.0f);
+    g.setColour(style.surface.darker(0.14f));
+    g.fillRoundedRectangle(full, 10.0f);
+
+    auto area = full.reduced(12.0f);
+    g.setColour(style.primaryBright);
+    g.setFont(style.bodyFont.boldened());
+    g.drawText("MIXER OVERVIEW · USE DOCK BELOW FOR GAINS / PANS", area.removeFromTop(22.0f),
+               juce::Justification::topLeft);
+
+    const int strips = 12;
+    const float gap = 4.0f;
+    auto row = area;
+    const float sw = (row.getWidth() - gap * (float) (strips - 1)) / (float) strips;
+
+    for (int s = 0; s < strips; ++s)
+    {
+        auto col = row.removeFromLeft(sw);
+        row.removeFromLeft(gap);
+        g.setColour(style.surfaceElevated.withAlpha(0.5f));
+        g.fillRoundedRectangle(col, 6.0f);
+        g.setColour(style.borderSubtle);
+        g.drawRoundedRectangle(col, 6.0f, 1.0f);
+        g.setColour(style.muted);
+        g.setFont(style.subtitleFont);
+        g.drawText("CH " + juce::String(s + 1), col.removeFromTop(18.0f), juce::Justification::centred);
+        float fh = col.getHeight() * (0.45f + 0.08f * (float) (s % 5));
+        g.setColour(style.accent.withAlpha(0.65f));
+        g.fillRoundedRectangle(col.withTop(col.getBottom() - fh).reduced(8.0f, 2.0f), 4.0f);
+    }
+}
+
+void ModernUI::drawMediaPoolWorkspace(juce::Graphics& g, juce::Rectangle<int> bounds) const
+{
+    auto r = bounds.toFloat().reduced(10.0f);
+    g.setColour(style.primaryBright);
+    g.setFont(style.bodyFont.boldened());
+    g.drawText("MEDIA POOL (UI PREVIEW)", r.removeFromTop(22.0f).reduced(6.0f, 0.0f),
+               juce::Justification::topLeft);
+
+    auto left = r.removeFromLeft(r.getWidth() * 0.28f);
+    auto right = r;
+
+    g.setColour(style.surface.darker(0.12f));
+    g.fillRoundedRectangle(left, 8.0f);
+    g.setColour(style.borderSubtle);
+    g.drawRoundedRectangle(left, 8.0f, 1.0f);
+    g.setColour(style.secondary);
+    g.setFont(style.smallFont);
+    const char* folders[] = {"Favorites", "Samples", "MIDI", "Presets", "Recordings", "Imports"};
+    float y = left.getY() + 10.0f;
+    for (auto* name : folders)
+    {
+        g.drawText(name, juce::Rectangle<float>(left.getX() + 8.0f, y, left.getWidth() - 16.0f, 18.0f),
+                     juce::Justification::centredLeft);
+        y += 22.0f;
+    }
+
+    g.setColour(style.surface.darker(0.1f));
+    g.fillRoundedRectangle(right, 8.0f);
+    g.setColour(style.borderSubtle);
+    g.drawRoundedRectangle(right, 8.0f, 1.0f);
+    for (int i = 0; i < 14; ++i)
+    {
+        auto row = right.withY(right.getY() + 12.0f + (float) i * 22.0f).withHeight(18.0f).reduced(10.0f, 0.0f);
+        g.setColour(style.borderSubtle.withAlpha(0.35f));
+        g.drawLine(row.getX(), row.getBottom(), row.getRight(), row.getBottom(), 1.0f);
+        g.setColour(style.muted);
+        g.drawText("clip_" + juce::String::formatted("%03d", i + 1) + ".wav  ·  " +
+                       juce::String(120 + i * 7) + " KB",
+                   row, juce::Justification::centredLeft);
+    }
+}
+
+void ModernUI::drawMixerChannelMeters(juce::Graphics& g) const
+{
+    auto drawMeter = [&](juce::Rectangle<int> zone, float level, juce::Colour c) {
+        if (zone.isEmpty())
+            return;
+        auto z = zone.toFloat();
+        g.setColour(style.surface.darker(0.35f));
+        g.fillRoundedRectangle(z, 2.0f);
+        float t = juce::jlimit(0.0f, 1.0f, level);
+        auto fill = z.withTop(z.getBottom() - z.getHeight() * t);
+        juce::ColourGradient gr(c.withAlpha(0.95f), fill.getBottomLeft(), c.withAlpha(0.2f), fill.getTopLeft(), false);
+        g.setGradientFill(gr);
+        g.fillRoundedRectangle(fill, 2.0f);
+    };
+
+    for (int i = 0; i < kMixerChannels; ++i)
+        drawMeter(channelMeterZones[(size_t) i], channelMeterLevels[(size_t) i], style.accent);
+    drawMeter(masterMeterZone, juce::jlimit(0.0f, 1.0f, meterL * 1.1f), style.primaryBright);
+}
+
 void ModernUI::paint(juce::Graphics& g)
 {
     drawAmbientBackground(g);
 
     drawPanelCard(g, headerPanel.getBounds(), true);
+    drawPanelCard(g, menuBarPanel.getBounds(), false);
     drawPanelCard(g, moodPanel.getBounds(), false);
     drawPanelCard(g, editToolbar.getBounds(), false);
-    drawPanelCard(g, navViewport.getBounds(), false);
+    drawPanelCard(g, leftDockTabs.getBounds(), false);
     drawPanelCard(g, trackListPanel.getBounds(), false);
     drawPanelCard(g, rightInspector.getBounds(), false);
     drawPanelCard(g, controlPanel.getBounds(), false);
     drawPanelCard(g, transportRow.getBounds(), false);
     drawPanelCard(g, statusPanel.getBounds(), false);
 
-    auto center = zoneTimeline.getUnion(zoneDetail);
-    drawPanelCard(g, center, false);
+    auto workZone = workspaceTabBar.getBounds();
+    if (workspaceView == WorkspaceView::session)
+        workZone = workZone.getUnion(zoneTimeline).getUnion(zoneDetail);
+    else
+        workZone = workZone.getUnion(zoneCenterAlt);
+    drawPanelCard(g, workZone, false);
 
-    if (!zoneTimeline.isEmpty())
+    if (workspaceView == WorkspaceView::session && !zoneTimeline.isEmpty())
         drawTimelineWorkspace(g, zoneTimeline);
+    if (workspaceView == WorkspaceView::piano && !zoneCenterAlt.isEmpty())
+        drawPianoRollWorkspace(g, zoneCenterAlt);
+    if (workspaceView == WorkspaceView::mixer && !zoneCenterAlt.isEmpty())
+        drawMixerWorkspace(g, zoneCenterAlt);
+    if (workspaceView == WorkspaceView::pool && !zoneCenterAlt.isEmpty())
+        drawMediaPoolWorkspace(g, zoneCenterAlt);
+
     if (!rightInspector.getBounds().isEmpty())
         drawInspectorFace(g, rightInspector.getBounds());
 
@@ -1081,11 +1464,39 @@ void ModernUI::paint(juce::Graphics& g)
         drawTrackListLanes(g, trackListPanel.getBounds());
     if (!editToolbar.getBounds().isEmpty())
         drawEditToolbarLine(g, editToolbar.getBounds());
+    if (!menuBarPanel.getBounds().isEmpty())
+        drawMenuBarChrome(g, menuBarPanel.getBounds());
 
     auto hb = headerPanel.getBounds();
     g.setColour(style.primary.withAlpha(0.35f));
     g.drawLine((float) hb.getX() + 18.0f, (float) hb.getBottom() - 1.0f,
                (float) hb.getRight() - 18.0f, (float) hb.getBottom() - 1.0f, 1.0f);
+}
+
+void ModernUI::paintOverChildren(juce::Graphics& g)
+{
+    drawMixerChannelMeters(g);
+}
+
+void ModernUI::setWorkspaceView(WorkspaceView v)
+{
+    workspaceView = v;
+    refreshTabColours();
+    resized();
+    repaint();
+}
+
+void ModernUI::refreshTabColours()
+{
+    auto setTab = [&](juce::TextButton& b, bool on) {
+        b.setColour(juce::TextButton::buttonColourId,
+                    on ? style.primary.withAlpha(0.28f) : style.surfaceElevated);
+        b.setColour(juce::TextButton::textColourOffId, on ? style.primaryBright : style.muted);
+    };
+    setTab(tabSession, workspaceView == WorkspaceView::session);
+    setTab(tabPiano, workspaceView == WorkspaceView::piano);
+    setTab(tabMixer, workspaceView == WorkspaceView::mixer);
+    setTab(tabPool, workspaceView == WorkspaceView::pool);
 }
 
 void ModernUI::layoutNavRail()
@@ -1126,13 +1537,17 @@ void ModernUI::resized()
     const int mixH = 232;
     const int transportH = 58;
     const int statusH = 44;
-    const int navW = 240;
+    const int navW = 300;
     const int trackListW = 200;
     const int rightW = 272;
-    const int timelineH = 136;
+    const int menuBarH = 26;
+    const int tabBarH = 32;
+    const int timelineH = 124;
 
     auto work = getLocalBounds().reduced(margin);
     headerPanel.setBounds(work.removeFromTop(headerH));
+    work.removeFromTop(gap);
+    menuBarPanel.setBounds(work.removeFromTop(menuBarH));
     work.removeFromTop(gap);
     moodPanel.setBounds(work.removeFromTop(moodH));
     work.removeFromTop(gap);
@@ -1146,19 +1561,60 @@ void ModernUI::resized()
     work.removeFromBottom(gap);
 
     auto body = work;
-    navViewport.setBounds(body.removeFromLeft(navW));
+    leftDockTabs.setBounds(body.removeFromLeft(navW));
     body.removeFromLeft(gap);
+    navViewport.setBounds(modulesTabContainer.getLocalBounds());
+    {
+        auto b = browserTabContent.getLocalBounds().reduced(8);
+        browserSectionLabel.setBounds(b.removeFromTop(22));
+        b.removeFromTop(4);
+        browserSearchLabel.setBounds(b.removeFromTop(24));
+        b.removeFromTop(6);
+        browserListBox.setBounds(b);
+    }
     trackListPanel.setBounds(body.removeFromLeft(trackListW));
     body.removeFromLeft(gap);
     rightInspector.setBounds(body.removeFromRight(rightW));
     body.removeFromLeft(gap);
     auto center = body;
 
-    zoneTimeline = center.withHeight(timelineH);
-    zoneDetail = center.withY(center.getY() + timelineH + gap).withHeight(juce::jmax(120, center.getHeight() - timelineH - gap));
-    featurePanel.setBounds(zoneDetail);
+    workspaceTabBar.setBounds(center.removeFromTop(tabBarH));
+    center.removeFromTop(6);
+    auto centerRest = center;
+
+    if (workspaceView == WorkspaceView::session)
+    {
+        zoneTimeline = centerRest.removeFromTop(timelineH);
+        centerRest.removeFromTop(gap);
+        zoneDetail = centerRest;
+        featurePanel.setBounds(zoneDetail);
+        featurePanel.setVisible(true);
+        zoneCenterAlt = {};
+    }
+    else
+    {
+        zoneTimeline = {};
+        zoneDetail = {};
+        zoneCenterAlt = centerRest;
+        featurePanel.setVisible(false);
+    }
 
     layoutNavRail();
+
+    auto mbr = menuBarPanel.getLocalBounds().reduced(10, 3);
+    int mx = mbr.getX();
+    for (auto* b : {&menuFile, &menuEdit, &menuView, &menuTrack, &menuOptions, &menuHelp})
+    {
+        b->setBounds(mx, mbr.getY(), 76, 22);
+        mx += 80;
+    }
+
+    auto wtb = workspaceTabBar.getLocalBounds().reduced(8, 5);
+    const int tw = wtb.getWidth() / 4;
+    tabSession.setBounds(wtb.removeFromLeft(tw).reduced(2, 0));
+    tabPiano.setBounds(wtb.removeFromLeft(tw).reduced(2, 0));
+    tabMixer.setBounds(wtb.removeFromLeft(tw).reduced(2, 0));
+    tabPool.setBounds(wtb.reduced(2, 0));
 
     auto et = editToolbar.getLocalBounds().reduced(12, 6);
     editToolbarLabel.setBounds(et.removeFromLeft(44));
@@ -1189,10 +1645,13 @@ void ModernUI::resized()
     titleLabel.setBounds(brand.removeFromTop(30));
     subtitleLabel.setBounds(brand.removeFromTop(18));
 
-    auto actions = hh.removeFromRight(380);
+    auto actions = hh.removeFromRight(640);
     settingsButton.setBounds(actions.removeFromRight(96).withHeight(28).translated(0, 5));
     downloadButton.setBounds(actions.removeFromRight(112).withHeight(34));
     uploadButton.setBounds(actions.removeFromRight(120).withHeight(34));
+    latencyLabel.setBounds(actions.removeFromRight(88).withHeight(26).translated(0, 6));
+    dspLabel.setBounds(actions.removeFromRight(88).withHeight(26).translated(0, 6));
+    cpuLabel.setBounds(actions.removeFromRight(88).withHeight(26).translated(0, 6));
     bpmHeaderLabel.setBounds(actions.removeFromRight(140).withHeight(28).translated(0, 4));
 
     sessionLabel.setBounds(hh.reduced(8, 6));
@@ -1253,6 +1712,17 @@ void ModernUI::resized()
     macroDynamicsLabel.setBounds(macroDynamicsSlider.getX(), macroDynamicsSlider.getBottom() + 2, knob, 16);
     macroSpaceLabel.setBounds(macroSpaceSlider.getX(), macroSpaceSlider.getBottom() + 2, knob, 16);
 
+    for (int i = 0; i < kMixerChannels; ++i)
+    {
+        auto br = channelFaders[(size_t) i].getBoundsInParent();
+        channelMeterZones[(size_t) i] =
+            juce::Rectangle<int>(br.getX() - 7, br.getY() + 4, 5, juce::jmax(8, br.getHeight() - 10));
+    }
+    {
+        auto br = masterFader.getBoundsInParent();
+        masterMeterZone = juce::Rectangle<int>(br.getX() - 8, br.getY() + 4, 6, juce::jmax(8, br.getHeight() - 10));
+    }
+
     auto tr = transportRow.getLocalBounds().reduced(14, 8);
     transportHintLabel.setBounds(tr.removeFromRight(320));
     timecodeLabel.setBounds(tr.removeFromRight(200).withSizeKeepingCentre(190, 34));
@@ -1265,6 +1735,7 @@ void ModernUI::resized()
 
     auto sb = statusPanel.getLocalBounds().reduced(16, 8);
     versionLabel.setBounds(sb.removeFromRight(220));
+    hintLabel.setBounds(sb.removeFromRight(400));
     statusMainLabel.setBounds(sb);
 
     if (!hasShownInitialPanel && featurePanel.getHeight() > 80)
@@ -1282,11 +1753,15 @@ void ModernUI::resized()
         }
     }
 
-    if (activeFeaturePanel != nullptr)
+    if (activeFeaturePanel != nullptr && workspaceView == WorkspaceView::session)
     {
         activeFeaturePanel->setVisible(true);
         activeFeaturePanel->setBounds(featurePanel.getLocalBounds());
         activeFeaturePanel->resized();
+    }
+    else if (activeFeaturePanel != nullptr)
+    {
+        activeFeaturePanel->setVisible(false);
     }
 }
 
@@ -1326,6 +1801,12 @@ void ModernUI::setMoodAnalysis(const std::string& analysis)
 
 void ModernUI::showFeaturePanel(const std::string& featureName)
 {
+    if (workspaceView != WorkspaceView::session)
+    {
+        workspaceView = WorkspaceView::session;
+        refreshTabColours();
+    }
+
     if (activeFeaturePanel != nullptr)
         activeFeaturePanel->setVisible(false);
 

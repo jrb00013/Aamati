@@ -8,8 +8,8 @@
 #include <string>
 
 /**
- * Full DAW-style shell for Aamati: module rail, timeline workspace,
- * inspector, mix strip, transport, and status bar.
+ * Workstation shell (Bitwig / Ableton–inspired): left access dock (browser + modules),
+ * tracks, central arrange/edit views, right inspector, mixer dock, transport, status.
  */
 class ModernUI : public juce::Component,
                  private juce::Timer
@@ -17,21 +17,21 @@ class ModernUI : public juce::Component,
 public:
     struct UIStyle
     {
-        juce::Colour background = juce::Colour(0xff07090e);
-        juce::Colour backgroundDeep = juce::Colour(0xff030406);
-        juce::Colour surface = juce::Colour(0xff121722);
-        juce::Colour surfaceElevated = juce::Colour(0xff1a2230);
-        juce::Colour primary = juce::Colour(0xffd4a574);
-        juce::Colour primaryBright = juce::Colour(0xfff0c995);
-        juce::Colour secondary = juce::Colour(0xffc5cad6);
-        juce::Colour muted = juce::Colour(0xff7d8699);
-        juce::Colour accent = juce::Colour(0xff5eead4);
+        juce::Colour background = juce::Colour(0xff0b0d12);
+        juce::Colour backgroundDeep = juce::Colour(0xff050608);
+        juce::Colour surface = juce::Colour(0xff151922);
+        juce::Colour surfaceElevated = juce::Colour(0xff1e232d);
+        juce::Colour primary = juce::Colour(0xffff6b35);
+        juce::Colour primaryBright = juce::Colour(0xffff9f7a);
+        juce::Colour secondary = juce::Colour(0xffd8dce6);
+        juce::Colour muted = juce::Colour(0xff8b92a3);
+        juce::Colour accent = juce::Colour(0xff3dd9c3);
         juce::Colour accentDim = juce::Colour(0xff2d9b8a);
         juce::Colour success = juce::Colour(0xff6ee7a0);
         juce::Colour warning = juce::Colour(0xfff0c995);
         juce::Colour error = juce::Colour(0xfff08080);
         juce::Colour borderSubtle = juce::Colour(0xff2a3344);
-        juce::Colour glow = juce::Colour(0xd4a574).withAlpha(0.12f);
+        juce::Colour glow = juce::Colour(0xffff6b35).withAlpha(0.14f);
         juce::Colour timelineGrid = juce::Colour(0xff1e2633);
 
         float cornerRadius = 10.0f;
@@ -56,6 +56,7 @@ public:
     ~ModernUI() override;
 
     void paint(juce::Graphics& g) override;
+    void paintOverChildren(juce::Graphics& g) override;
     void resized() override;
     void mouseDown(const juce::MouseEvent& event) override;
 
@@ -86,7 +87,39 @@ public:
 private:
     void timerCallback() override;
 
+    enum class WorkspaceView
+    {
+        session,
+        piano,
+        mixer,
+        pool
+    };
+
+    void setWorkspaceView(WorkspaceView v);
+
     UIStyle style;
+
+    juce::Component menuBarPanel;
+    juce::TextButton menuFile;
+    juce::TextButton menuEdit;
+    juce::TextButton menuView;
+    juce::TextButton menuTrack;
+    juce::TextButton menuOptions;
+    juce::TextButton menuHelp;
+
+    juce::Component workspaceTabBar;
+    juce::TextButton tabSession;
+    juce::TextButton tabPiano;
+    juce::TextButton tabMixer;
+    juce::TextButton tabPool;
+
+    juce::TabbedComponent leftDockTabs { juce::TabbedButtonBar::TabsAtTop };
+    juce::Component browserTabContent;
+    juce::Component modulesTabContainer;
+    juce::Label browserSectionLabel;
+    juce::Label browserSearchLabel;
+    juce::ListBox browserListBox;
+    std::unique_ptr<juce::ListBoxModel> browserListModel;
 
     juce::Component headerPanel;
     juce::Component moodPanel;
@@ -127,6 +160,9 @@ private:
     juce::Label subtitleLabel;
     juce::Label sessionLabel;
     juce::Label bpmHeaderLabel;
+    juce::Label cpuLabel;
+    juce::Label dspLabel;
+    juce::Label latencyLabel;
     juce::TextButton uploadButton;
     juce::TextButton downloadButton;
     juce::TextButton settingsButton;
@@ -166,6 +202,7 @@ private:
     juce::Label transportHintLabel;
 
     juce::Label statusMainLabel;
+    juce::Label hintLabel;
     juce::Label versionLabel;
 
     struct FeatureButton
@@ -186,9 +223,17 @@ private:
 
     juce::Rectangle<int> zoneTimeline;
     juce::Rectangle<int> zoneDetail;
+    juce::Rectangle<int> zoneCenterAlt;
+    WorkspaceView workspaceView = WorkspaceView::session;
+    std::array<float, kMixerChannels> channelMeterLevels {};
+    std::array<juce::Rectangle<int>, kMixerChannels> channelMeterZones {};
+    juce::Rectangle<int> masterMeterZone;
+
     float playheadPhase = 0.0f;
     float meterL = 0.35f;
     float meterR = 0.42f;
+    int uiAnimTick = 0;
+    int lastLeftDockTabIndex = -1;
     bool hasShownInitialPanel = false;
 
     struct ModernUILookAndFeel;
@@ -208,6 +253,12 @@ private:
     void drawMixStripBackdrop(juce::Graphics& g, juce::Rectangle<int> bounds) const;
     void drawTrackListLanes(juce::Graphics& g, juce::Rectangle<int> bounds) const;
     void drawEditToolbarLine(juce::Graphics& g, juce::Rectangle<int> bounds) const;
+    void drawMenuBarChrome(juce::Graphics& g, juce::Rectangle<int> bounds) const;
+    void drawPianoRollWorkspace(juce::Graphics& g, juce::Rectangle<int> bounds) const;
+    void drawMixerWorkspace(juce::Graphics& g, juce::Rectangle<int> bounds) const;
+    void drawMediaPoolWorkspace(juce::Graphics& g, juce::Rectangle<int> bounds) const;
+    void drawMixerChannelMeters(juce::Graphics& g) const;
+    void refreshTabColours();
 
     void createEmotionalOptimizationPanel();
     void createGrooveShapingPanel();

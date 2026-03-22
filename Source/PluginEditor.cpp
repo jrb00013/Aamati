@@ -118,7 +118,7 @@ AamatiAudioProcessorEditor::AamatiAudioProcessorEditor(AamatiAudioProcessor& p)
         pluginResizeLimits.setMaximumSize(4000, 2400);
         setConstrainer(&pluginResizeLimits);
         setResizable(true, true);
-        setSize(1680, 960);
+        setSize(1920, 1000);
     }
     else
     {
