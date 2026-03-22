@@ -36,4 +36,5 @@ private:
     float smoothedRatio = 1.0f;
     float lastHz = 0.0f;
     float lastTargetHz = 0.0f;
+    bool lastUseSpectral = false;
 };

@@ -20,13 +20,27 @@ void PitchCorrector::prepare(double sampleRate, int samplesPerBlock)
     stftL.reset();
     stftR.reset();
     smoothedRatio = 1.0f;
+    lastUseSpectral = false;
 }
 
 void PitchCorrector::processStereo(float* left, float* right, int numSamples, int keyIndex,
                                    int scaleMode, float strength, float retuneSpeed, bool enabled,
                                    bool useSpectral)
 {
-    if (!enabled || left == nullptr || right == nullptr || numSamples <= 0)
+    if (left == nullptr || right == nullptr || numSamples <= 0)
+        return;
+
+    if (enabled && lastUseSpectral != useSpectral)
+    {
+        shifterL.reset();
+        shifterR.reset();
+        stftL.reset();
+        stftR.reset();
+        smoothedRatio = 1.0f;
+    }
+    lastUseSpectral = useSpectral;
+
+    if (!enabled)
         return;
 
     strength = std::clamp(strength, 0.0f, 1.0f);
