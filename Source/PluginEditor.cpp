@@ -104,10 +104,13 @@ AamatiAudioProcessorEditor::AamatiAudioProcessorEditor(AamatiAudioProcessor& p)
     // Set up modern UI callbacks
     setupModernUICallbacks();
     
-    // Set size based on UI mode
     if (useModernUI)
     {
-        setSize(1200, 800);
+        pluginResizeLimits.setMinimumSize(1024, 680);
+        pluginResizeLimits.setMaximumSize(4000, 2400);
+        setConstrainer(&pluginResizeLimits);
+        setResizable(true, true);
+        setSize(1480, 900);
     }
     else
     {
@@ -184,8 +187,22 @@ AamatiAudioProcessorEditor::AamatiAudioProcessorEditor(AamatiAudioProcessor& p)
     featuresLabel.setColour(juce::Label::textColourId, juce::Colour(200, 200, 200));
     addAndMakeVisible(featuresLabel);
 
-    // Start update timer
-    updateTimer.startTimer(100); // Update every 100ms
+    startTimer(100);
+
+    if (useModernUI)
+    {
+        titleLabel.setVisible(false);
+        highPassSlider.setVisible(false);
+        lowPassSlider.setVisible(false);
+        mlSensitivitySlider.setVisible(false);
+        mlEnabledButton.setVisible(false);
+        highPassLabel.setVisible(false);
+        lowPassLabel.setVisible(false);
+        mlSensitivityLabel.setVisible(false);
+        moodLabel.setVisible(false);
+        modelStatusLabel.setVisible(false);
+        featuresLabel.setVisible(false);
+    }
 }
 
 void AamatiAudioProcessorEditor::setupModernUICallbacks()
@@ -220,7 +237,7 @@ void AamatiAudioProcessorEditor::setupModernUICallbacks()
 
 AamatiAudioProcessorEditor::~AamatiAudioProcessorEditor()
 {
-    updateTimer.stopTimer();
+    stopTimer();
     setLookAndFeel(nullptr);
 }
 
@@ -282,48 +299,38 @@ void AamatiAudioProcessorEditor::timerCallback()
 
 void AamatiAudioProcessorEditor::paint(juce::Graphics& g)
 {
-    // Stunning Aamati gradient background
+    if (useModernUI)
+    {
+        g.fillAll(juce::Colour(0xff07090e));
+        return;
+    }
+
     juce::ColourGradient gradient(
         juce::Colour(15, 15, 25), 0.0f, 0.0f,
         juce::Colour(5, 5, 10), 0.0f, (float)getHeight(), false);
     g.setGradientFill(gradient);
     g.fillAll();
 
-    // Gold accent border
     g.setColour(juce::Colour(255, 215, 0));
     g.drawRect(getLocalBounds(), 3);
-    
-    // Inner dark border
+
     g.setColour(juce::Colour(30, 30, 30));
     g.drawRect(getLocalBounds().reduced(3), 1);
-    
-    // Decorative corner accents
+
     auto bounds = getLocalBounds();
     auto cornerSize = 20;
-    
-    // Top-left corner
+
     g.setColour(juce::Colour(255, 215, 0).withAlpha(0.3f));
     g.fillEllipse(0, 0, cornerSize * 2, cornerSize * 2);
-    
-    // Top-right corner
     g.fillEllipse(bounds.getWidth() - cornerSize * 2, 0, cornerSize * 2, cornerSize * 2);
-    
-    // Bottom-left corner
     g.fillEllipse(0, bounds.getHeight() - cornerSize * 2, cornerSize * 2, cornerSize * 2);
-    
-    // Bottom-right corner
     g.fillEllipse(bounds.getWidth() - cornerSize * 2, bounds.getHeight() - cornerSize * 2, cornerSize * 2, cornerSize * 2);
-    
-    // Subtle grid pattern
+
     g.setColour(juce::Colour(255, 215, 0).withAlpha(0.05f));
     for (int x = 0; x < bounds.getWidth(); x += 40)
-    {
         g.drawVerticalLine(x, 0, bounds.getHeight());
-    }
     for (int y = 0; y < bounds.getHeight(); y += 40)
-    {
         g.drawHorizontalLine(y, 0, bounds.getWidth());
-    }
 }
 
 void AamatiAudioProcessorEditor::resized()

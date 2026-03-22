@@ -1,4 +1,3 @@
-"// #pragma once
 #pragma once
 
 #include <JuceHeader.h>
@@ -8,7 +7,8 @@
 #include "GrooveShaper.h"
 #include "AIMidiGenerator.h"
 
-class AamatiAudioProcessorEditor : public juce::AudioProcessorEditor
+class AamatiAudioProcessorEditor : public juce::AudioProcessorEditor,
+                                   private juce::Timer
 {
 public:
     explicit AamatiAudioProcessorEditor(AamatiAudioProcessor& p);
@@ -49,8 +49,6 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> mlSensitivityAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> mlEnabledAttachment;
     
-    // Timer for updating UI
-    juce::Timer updateTimer;
     void timerCallback() override;
     
     // Advanced UI Components
@@ -112,6 +110,8 @@ private:
     
     // UI Mode
     bool useModernUI = true;
+
+    juce::ComponentBoundsConstrainer pluginResizeLimits;
     
     // Custom look and feel
     class AamatiLookAndFeel : public juce::LookAndFeel_V4

@@ -2,6 +2,8 @@
 
 #include <JuceHeader.h>
 #include "ModelRunner.h"
+#include "FeatureExtractor.h"
+#include "PitchCorrector.h"
 
 class AamatiAudioProcessor : public juce::AudioProcessor
 {
@@ -52,6 +54,7 @@ private:
 
     std::unique_ptr<ModelRunner> modelRunner;
     std::unique_ptr<FeatureExtractor> featureExtractor;
+    PitchCorrector pitchCorrector;
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AamatiAudioProcessor)
 

@@ -2,8 +2,10 @@
 #include "PluginEditor.h"
 #include "ModelRunner.h"
 #include "FeatureExtractor.h"
+#include "ModelManifest.h"
 
 #include <onnxruntime/core/providers/shared_library/provider_api.h>
+#include <cmath>
 #include <vector>
 #include <string>
 #include <iostream>
@@ -42,7 +44,21 @@ AamatiAudioProcessor::AamatiAudioProcessor()
             "mlEnabled", "ML Processing Enabled", true),
         std::make_unique<juce::AudioParameterFloat>(
             "mlSensitivity", "ML Sensitivity",
-            juce::NormalisableRange<float>(0.1f, 2.0f, 0.1f), 1.0f)
+            juce::NormalisableRange<float>(0.1f, 2.0f, 0.1f), 1.0f),
+        std::make_unique<juce::AudioParameterBool>(
+            "autotuneEnabled", "Autotune", false),
+        std::make_unique<juce::AudioParameterChoice>(
+            "autotuneKey", "Key",
+            juce::StringArray{"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"}, 0),
+        std::make_unique<juce::AudioParameterChoice>(
+            "autotuneScale", "Scale",
+            juce::StringArray{"Major","Natural Minor","Chromatic"}, 0),
+        std::make_unique<juce::AudioParameterFloat>(
+            "autotuneStrength", "Autotune Mix",
+            juce::NormalisableRange<float>(0.0f, 1.0f, 0.01f), 1.0f),
+        std::make_unique<juce::AudioParameterFloat>(
+            "autotuneSpeed", "Retune Speed",
+            juce::NormalisableRange<float>(0.0f, 0.99f, 0.01f), 0.15f)
     })
 {
 }
@@ -66,27 +82,40 @@ void AamatiAudioProcessor::changeProgramName(int, const juce::String&) {}
 
 void AamatiAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
-    juce::ignoreUnused(sampleRate, samplesPerBlock);
-
-    // Find executable directory
     auto exeDir = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+    auto resourcesDir = exeDir.getChildFile("Resources");
+    auto manifestFile = resourcesDir.getChildFile("models_manifest.json");
+    auto fallbackModel = resourcesDir.getChildFile("groove_mood_model.onnx");
 
-    // Construct full path to your model inside Resources folder
-    auto modelFile = exeDir.getChildFile("Resources/groove_mood_model.onnx");
+    juce::File modelFile = fallbackModel;
+    std::vector<std::string> manifestLabels;
 
-    // Create ModelRunner instance
+    if (auto manifest = ModelManifest::loadFromFile(manifestFile))
+    {
+        modelFile = manifest->resolveOnnxPath(manifestFile.getParentDirectory(), "groove_mood");
+        for (const auto& entry : manifest->models)
+        {
+            if (entry.id == "groove_mood")
+            {
+                for (const auto& l : entry.labels)
+                    manifestLabels.push_back(l.toStdString());
+                break;
+            }
+        }
+    }
+
     if (modelFile.exists())
     {
-        modelRunner = std::make_unique<ModelRunner>(modelFile.getFullPathName().toStdString());
-        DBG("ML Model loaded successfully");
+        modelRunner = std::make_unique<ModelRunner>(modelFile.getFullPathName().toStdString(), manifestLabels);
+        DBG("ML Model loaded: " << modelFile.getFullPathName());
     }
     else
     {
         DBG("ML Model file not found: " << modelFile.getFullPathName());
     }
 
-    // Initialize feature extractor
     featureExtractor = std::make_unique<FeatureExtractor>();
+    pitchCorrector.prepare(sampleRate, samplesPerBlock);
 
     juce::dsp::ProcessSpec spec;
     spec.sampleRate = sampleRate;
@@ -133,20 +162,30 @@ void AamatiAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
     
     // Process the DSP chain
     processorChain.process(context);
+
+    const bool autotuneOn = parameters.getRawParameterValue("autotuneEnabled")->load() > 0.5f;
+
+    int keyIdx = 0;
+    int scaleIdx = 0;
+    if (auto* p = parameters.getParameter("autotuneKey"))
+        keyIdx = juce::jlimit(0, 11, (int) std::lround(p->convertFrom0to1(p->getValue())));
+    if (auto* p = parameters.getParameter("autotuneScale"))
+        scaleIdx = juce::jlimit(0, 2, (int) std::lround(p->convertFrom0to1(p->getValue())));
+    const float atStrength = parameters.getRawParameterValue("autotuneStrength")->load();
+    const float atSpeed = parameters.getRawParameterValue("autotuneSpeed")->load();
+
+    pitchCorrector.processStereo(buffer.getWritePointer(0), buffer.getWritePointer(1), buffer.getNumSamples(),
+                                 keyIdx, scaleIdx, atStrength, atSpeed, autotuneOn);
     
     // ML Processing
     bool mlEnabled = parameters.getRawParameterValue("mlEnabled")->load() > 0.5f;
-    if (mlEnabled && modelRunner && featureExtractor)
+    if (mlEnabled && modelRunner && modelRunner->isModelLoaded() && featureExtractor)
     {
-        // Extract features from current audio buffer
         auto features = featureExtractor->extractFeaturesFromAudio(buffer, getSampleRate());
         
         if (features.has_value())
         {
-            // Get ML sensitivity parameter
             float sensitivity = parameters.getRawParameterValue("mlSensitivity")->load();
-            
-            // Apply ML-based processing
             applyMLProcessing(buffer, features.value(), sensitivity);
         }
     }
@@ -207,8 +246,7 @@ juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 
 void AamatiAudioProcessor::applyMLProcessing(juce::AudioBuffer<float>& buffer, const GrooveFeatures& features, float sensitivity)
 {
-    // Convert features to array format expected by model
-    std::array<float, 5> featureArray = {
+    std::vector<float> featureArray = {
         static_cast<float>(features.tempo),
         static_cast<float>(features.swing),
         static_cast<float>(features.density),
@@ -216,7 +254,6 @@ void AamatiAudioProcessor::applyMLProcessing(juce::AudioBuffer<float>& buffer, c
         static_cast<float>(features.energy)
     };
 
-    // Get mood prediction
     std::string predictedMood = modelRunner->predict(featureArray);
     
     // Apply mood-based processing
