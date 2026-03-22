@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "groove_mood",
+      "file": "groove_mood_model.onnx",
+      "type": "mood_classifier",
+      "description": "RandomForest groove features -> mood logits",
+      "labels": [
+        "chill", "energetic", "suspenseful", "uplifting", "ominous",
+        "romantic", "gritty", "dreamy", "frantic", "focused"
+      ]
+    }
+  ]
+}
