@@ -5,9 +5,11 @@ MusicGroovesMidi/ProcessedMIDIs/*.mid
 MusicGroovesMidi/TrainingMIDIs/*.mid
 MusicGroovesMidi/TrainingMIDIs/*.midi
 __pycache__/
+*.py[cod]
+*$py.class
 build/
 *.csv
-.cursor 
+.cursor
 .vscode
 *.log
 *.midi
