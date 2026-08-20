@@ -13,8 +13,13 @@ for the LLM call.
 1. Audio feature extraction (WAV/MP3): loudness (integrated LUFS), true-peak /
    clipping ratio, spectral balance (low/mid/high band energy ratios), dynamic
    range (crest factor), stereo width/correlation.
-2. MIDI feature extraction: reuse existing `aamati_ml/src/core/feature_extractor.py`
-   and mood-model pipeline — no changes to that pipeline itself.
+2. MIDI feature extraction: out of scope for `compare_songs.py` v1. The
+   existing `aamati_ml/src/core/feature_extractor.py` mood/groove pipeline
+   outputs a fundamentally different feature schema (mood/groove labels, not
+   mix-quality metrics) and stays reachable via its own existing entrypoints
+   (`aamati_ml/main.py --mode predict`). Folding MIDI into `compare_songs.py`
+   is a fast-follow once a mood-based scoring path is designed — not silently
+   promised here.
 3. Deterministic **mix-quality scorer**: a documented, unit-testable function
    mapping extracted features → a 0-100 score + per-metric breakdown. This is
    the fallback ranking when the LLM call is unavailable/fails.
@@ -38,6 +43,8 @@ for the LLM call.
 
 ## Non-goals
 
+- No MIDI support in `compare_songs.py` v1 (see item 2 above) — audio files
+  (WAV/MP3) only for this pass.
 - No changes to the JUCE plugin/Studio UI in this pass — CLI only. Wiring into
   the plugin UI is a follow-up once the CLI is proven out.
 - No hosted/automatic retraining pipeline or scheduling — fine-tuning is a
