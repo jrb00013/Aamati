@@ -141,13 +141,11 @@ void ModelRunner::initializeModel()
 {
     Ort::AllocatorWithDefaultOptions allocator;
 
-    char* input_name_ptr = session.GetInputName(0, allocator);
-    inputName = std::string(input_name_ptr);
-    allocator.Free(input_name_ptr);
+    auto inputNamePtr = session.GetInputNameAllocated(0, allocator);
+    inputName = inputNamePtr.get();
 
-    char* output_name_ptr = session.GetOutputName(0, allocator);
-    outputName = std::string(output_name_ptr);
-    allocator.Free(output_name_ptr);
+    auto outputNamePtr = session.GetOutputNameAllocated(0, allocator);
+    outputName = outputNamePtr.get();
 }
 
 std::vector<std::string> ModelRunner::defaultMoodLabels() const
@@ -188,9 +186,12 @@ std::string ModelRunner::predict(const std::vector<float>& features)
             dims.data(),
             dims.size());
 
+        const char* inputNames[] = {inputName.c_str()};
+        const char* outputNames[] = {outputName.c_str()};
+
         auto outputTensors = session.Run(Ort::RunOptions{nullptr},
-                                         &inputName, &inputTensor, 1,
-                                         &outputName, 1);
+                                         inputNames, &inputTensor, 1,
+                                         outputNames, 1);
 
         if (outputTensors.empty())
         {
@@ -273,9 +274,12 @@ std::vector<float> ModelRunner::predictProbabilities(const std::vector<float>& f
             dims.data(),
             dims.size());
 
+        const char* inputNames[] = {inputName.c_str()};
+        const char* outputNames[] = {outputName.c_str()};
+
         auto outputTensors = session.Run(Ort::RunOptions{nullptr},
-                                         &inputName, &inputTensor, 1,
-                                         &outputName, 1);
+                                         inputNames, &inputTensor, 1,
+                                         outputNames, 1);
 
         float* outData = outputTensors.front().GetTensorMutableData<float>();
         return std::vector<float>(outData, outData + outputClassCount);

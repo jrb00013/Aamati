@@ -103,6 +103,8 @@ target_compile_definitions(Aamati PRIVATE
     JUCE_DSP=1
     AAMATI_SOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 
+target_include_directories(Aamati PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/midifile/include")
+
 if(DEFINED AAMATI_ONNX_INCLUDE)
     target_include_directories(Aamati PRIVATE "${AAMATI_ONNX_INCLUDE}")
 endif()

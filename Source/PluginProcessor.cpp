@@ -4,7 +4,6 @@
 #include "FeatureExtractor.h"
 #include "ModelManifest.h"
 
-#include <onnxruntime/core/providers/shared_library/provider_api.h>
 #include <cmath>
 #include <vector>
 #include <string>
@@ -258,10 +257,23 @@ void AamatiAudioProcessor::applyMLProcessing(juce::AudioBuffer<float>& buffer, c
     };
 
     std::string predictedMood = modelRunner->predict(featureArray);
-    
+
     // Apply mood-based processing
     applyMoodProcessing(buffer, predictedMood, sensitivity);
-    
+
+    // Publish this buffer's prediction to the UI thread via the lock-free
+    // double buffer -- never blocks, no allocation, safe to call every buffer.
+    AudioThreadSnapshot snapshot;
+    snapshot.setMoodName(predictedMood);
+    snapshot.tempo = static_cast<float>(features.tempo);
+    snapshot.swing = static_cast<float>(features.swing);
+    snapshot.density = static_cast<float>(features.density);
+    snapshot.dynamicRange = static_cast<float>(features.dynamicRange);
+    snapshot.energy = static_cast<float>(features.energy);
+    snapshot.modelLoaded = modelRunner->isModelLoaded();
+    snapshot.hasFeatures = true;
+    latestSnapshot.write(snapshot);
+
     // Debug output
     DBG("Predicted Mood: " << predictedMood);
 }

@@ -70,6 +70,7 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> autotuneSpeedAttachment;
 
     void layoutAutotuneControls();
+    void setupModernUICallbacks();
 
     void timerCallback() override;
     

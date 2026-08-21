@@ -300,8 +300,13 @@ AamatiAudioProcessorEditor::~AamatiAudioProcessorEditor()
 
 void AamatiAudioProcessorEditor::timerCallback()
 {
+    // Read the audio thread's latest prediction via the lock-free
+    // double-buffer hand-off (see AudioThreadSnapshot.h) -- never blocks
+    // the audio thread, and never touches its private members directly.
+    const AudioThreadSnapshot snapshot = audioProcessor.getLatestSnapshot();
+
     // Update model status
-    if (audioProcessor.modelRunner && audioProcessor.modelRunner->isModelLoaded())
+    if (snapshot.modelLoaded)
     {
         modelStatusLabel.setText("MODEL: LOADED", juce::dontSendNotification);
         modelStatusLabel.setColour(juce::Label::textColourId, juce::Colour(100, 255, 100));
@@ -311,13 +316,14 @@ void AamatiAudioProcessorEditor::timerCallback()
         modelStatusLabel.setText("MODEL: NOT LOADED", juce::dontSendNotification);
         modelStatusLabel.setColour(juce::Label::textColourId, juce::Colour(255, 100, 100));
     }
-    
+
     // Update mood display
-    if (audioProcessor.currentMood != currentMood)
+    const std::string snapshotMood(snapshot.moodName);
+    if (snapshot.hasFeatures && snapshotMood != currentMood)
     {
-        currentMood = audioProcessor.currentMood;
+        currentMood = snapshotMood;
         moodLabel.setText("MOOD: " + currentMood, juce::dontSendNotification);
-        
+
         // Update modern UI if available
         if (modernUI)
         {
@@ -327,26 +333,22 @@ void AamatiAudioProcessorEditor::timerCallback()
             moodDisplay.confidence = currentConfidence;
             moodDisplay.tags = {"analyzing", "processing"};
             moodDisplay.analysis = "Real-time analysis active";
-            
+
             modernUI->updateMoodDisplay(moodDisplay);
         }
     }
-    else
+    else if (!snapshot.hasFeatures)
     {
         moodLabel.setText("MOOD: ANALYZING...", juce::dontSendNotification);
     }
-    
+
     // Update features display
-    if (audioProcessor.featureExtractor)
+    if (snapshot.hasFeatures)
     {
-        auto features = audioProcessor.featureExtractor->getLastFeatures();
-        if (features)
-        {
-            juce::String featuresText = "TEMPO: " + juce::String(features->tempo, 1) + 
-                                      " | SWING: " + juce::String(features->swing, 2) +
-                                      " | DENSITY: " + juce::String(features->density, 1);
-            featuresLabel.setText(featuresText, juce::dontSendNotification);
-        }
+        juce::String featuresText = "TEMPO: " + juce::String(snapshot.tempo, 1) +
+                                  " | SWING: " + juce::String(snapshot.swing, 2) +
+                                  " | DENSITY: " + juce::String(snapshot.density, 1);
+        featuresLabel.setText(featuresText, juce::dontSendNotification);
     }
     else
     {
