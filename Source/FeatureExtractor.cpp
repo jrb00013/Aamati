@@ -83,7 +83,7 @@ std::optional<GrooveFeatures> FeatureExtractor::extractFeaturesFromAudio(const j
 }
 
 GrooveFeatures FeatureExtractor::extractFeaturesFromMidi(const string& midiPath) {
-    MidiFile midi;
+    smf::MidiFile midi;
     if (!midi.read(midiPath)) return {120.0f, 0.0f, 0.0f, 0.0f, 0.0f}; // fallback
 
     midi.doTimeAnalysis();
@@ -97,7 +97,7 @@ GrooveFeatures FeatureExtractor::extractFeaturesFromMidi(const string& midiPath)
         for (int e = 0; e < midi[t].size(); ++e) {
             MidiEvent& mev = midi[t][e];
             if (!mev.isNoteOn()) continue;
-            if (!mev.isDrumNote()) continue;
+            if (mev.getChannel() != 9) continue; // General MIDI drum channel (10, 0-indexed)
 
             float time = mev.seconds;
             noteTimes.push_back(time);
