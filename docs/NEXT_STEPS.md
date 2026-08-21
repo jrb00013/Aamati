@@ -6,8 +6,8 @@ Ordered backlog so each layer builds on the last. Pull items into sprints as nee
 
 ## 1. Tooling and build (foundation)
 
-- Install and use **CMake** in the dev environment; keep configure/build commands discoverable (see `docs/COMMANDS.md` if present, or root README).
-- Add **CI** (e.g. GitHub Actions): configure CMake, build **Aamati** (plugin + Standalone) and **AamatiStudio**, optional smoke step.
+- Install and use **CMake** in the dev environment; keep configure/build commands discoverable (see `docs/COMMANDS.md` if present, or root README). `./setup.sh` now automates this end-to-end.
+- Add **CI** (e.g. GitHub Actions): configure CMake, build **Aamati** (plugin + Standalone) and **AamatiStudio**, optional smoke step. Extend to a **cross-compilation matrix** (macOS universal Intel/Apple Silicon, Windows) once single-platform CI is green, so VST3/AU artifacts build automatically for distribution.
 - Document the **ONNX Runtime** path: local `onnxruntime/` vs downloaded prebuild; call out **Linux x64** vs other platforms.
 
 ---
@@ -17,6 +17,20 @@ Ordered backlog so each layer builds on the last. Pull items into sprints as nee
 - **Listen** on real material: autotune time-domain vs spectral (STFT), automation, and buffer-size changes from the host.
 - **Edge cases**: pitch out of YIN range; toggling spectral mid-take (path reset should avoid stale buffers — verify no clicks).
 - **Tests** where cheap: `AudioMath` (scale snap, Hz ↔ MIDI); optional offline checks for small DSP helpers.
+- **Move ONNX inference off the audio thread.** Confirmed:
+  `PluginProcessor.cpp`'s `applyMLProcessing()` calls `modelRunner->predict()`
+  synchronously inside `processBlock()`, unthrottled (every buffer), plus a
+  `DBG()` call right after — a real dropout risk at small buffer sizes
+  (64/128 samples). Fix: run inference on a `juce::Thread`/`juce::ThreadPool`
+  job, hand predictions back to the audio thread via a lock-free FIFO
+  (`juce::AbstractFifo` or similar), and only re-run inference every N
+  buffers rather than every one. Needs a real build + audio device to
+  verify — do not attempt blind.
+- **Expand DSP driven by existing groove features.** `Rhythmic Density` and
+  `Energy` are already tracked; use them to scale a saturation stage for
+  "Gritty"/"Energetic" moods, or modulate reverb decay for "Dreamy" — small,
+  additive DSP work once the inference-threading fix above lands (don't add
+  more audio-thread work on top of the current unthrottled inference call).
 
 ---
 
