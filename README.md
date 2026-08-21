@@ -7,13 +7,21 @@ Project automation scripts live in `scripts/`. Long-form guides are in `docs/` (
 
 ## Start
 
-### 1. Complete Setup
+### 0. One-command setup (recommended)
+```bash
+./setup.sh          # submodules + Python deps + CMake configure/build
+./setup.sh --run    # same, then launch the built Standalone app
+```
+See [docs/COMMANDS.md](docs/COMMANDS.md#quick-start-one-command) for the
+system packages CMake needs first, and what to do if it can't find `cmake`.
+
+### 1. Complete Setup (Python only, no plugin build)
 ```bash
 # Run the comprehensive setup script (from repository root)
 python3 scripts/setup_aamati.py
 
 # This will:
-# - Install all Python dependencies
+# - Install all Python dependencies (including the AI-critic feature's deps)
 # - Setup ONNX Runtime
 # - Organize the ML structure
 # - Create build scripts
@@ -31,12 +39,9 @@ python3 scripts/run_aamati.py --non-interactive
 
 ### 3. Build JUCE Plugin
 ```bash
-# Build the plugin
+# Or use the one-command setup above, or drive CMake directly:
+# see docs/COMMANDS.md for the full cmake configure/build commands
 python3 scripts/run_aamati.py --build-only
-
-# Or use platform-specific scripts
-./build_macos.sh    # macOS
-./build_linux.sh    # Linux
 ```
 
 ### 4. Test Everything
@@ -116,6 +121,9 @@ python3 aamati_ml/main.py --mode status
 - **ML Sensitivity**: 0.1x - 2.0x
 - **ML Enabled**: Toggle for ML processing
 - **Live Status**: Model status, predicted mood, feature extraction status
+- **AI Music Critic panel**: pick two songs and get a mix-quality score, an
+  emotional "feel" label, and an LLM critique on which sounds better — see
+  [docs/COMMANDS.md](docs/COMMANDS.md#in-the-plugin-ui)
 
 ## Development
 

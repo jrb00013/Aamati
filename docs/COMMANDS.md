@@ -2,14 +2,27 @@
 
 Run these from the **repository root** (`Aamati/`) unless noted.
 
-## Quick start (Python)
+## Quick start (one command)
+
+```bash
+./setup.sh          # submodules, Python deps, CMake configure + build
+./setup.sh --run    # same, then launch the built Standalone app
+```
+
+This pulls/updates git submodules (JUCE, onnxruntime, midifile), installs all
+Python dependencies (from `requirements.txt`, including the AI-critic
+feature's deps), configures CMake, and builds the plugin + Standalone + Studio
+targets. See "Linux system packages" below for the system libraries CMake
+needs before this can succeed.
+
+## Quick start (Python only)
 
 ```bash
 python3 scripts/setup_aamati.py
 python3 scripts/run_aamati.py --full-pipeline
 ```
 
-Same flow as `startAamati.sh`.
+Same flow as `startAamati.sh` — skips the JUCE/CMake build entirely.
 
 ## Python dependencies
 
@@ -157,6 +170,18 @@ python3 -m aamati_ml.src.models.rl_finetune \
 ```
 
 This is a manual, explicit step — it is never triggered automatically.
+
+### In the plugin UI
+
+The Aamati plugin/Standalone has an **"AI Music Critic"** panel (left nav,
+alongside the other feature buttons) that wraps `compare_songs.py`: choose
+two songs, click Compare, and the score/feel/critique are shown in the
+panel. It shells out to `python3 aamati_ml/compare_songs.py --json` under
+the hood, so `python3` must be on `PATH` and the Python deps above must be
+installed (`./setup.sh` handles both). If the plugin can't find
+`aamati_ml/compare_songs.py` (e.g. a plugin installed outside the repo
+checkout), set the `AAMATI_ROOT` environment variable to your Aamati repo
+path before launching the plugin/Standalone.
 
 ---
 
