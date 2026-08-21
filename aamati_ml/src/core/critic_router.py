@@ -24,7 +24,7 @@ _DEFAULT_PROVIDER_ORDER = ["ollama", "claude"]
 
 def _resolve_providers(providers) -> list:
     if providers is not None:
-        return providers
+        return [name.strip() for name in providers if name.strip()]
     env_value = os.environ.get("AAMATI_CRITIC_PROVIDERS")
     if env_value:
         return [name.strip() for name in env_value.split(",") if name.strip()]

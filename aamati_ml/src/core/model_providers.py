@@ -9,17 +9,10 @@ sent, never raw audio.
 
 import json
 import os
+import sys
 from typing import Optional
 
-from .llm_critic import CriticVerdict
-
-_SYSTEM_PROMPT = (
-    "You are Aamati, an AI music critic with sharp, honest taste. You are "
-    "given numeric mix-quality features for two or more songs (never the "
-    "raw audio). Decide which song sounds best from a production/mix-quality "
-    "standpoint and explain why in 2-4 sentences. Respond with ONLY a JSON "
-    "object: {\"preferred_index\": <int>, \"critique\": <string>}."
-)
+from .llm_critic import CriticVerdict, _SYSTEM_PROMPT
 
 
 def _build_payload(songs: list) -> str:
@@ -44,14 +37,9 @@ def ollama_critique(songs: list, base_url: str = None, model: str = None, client
     base_url = base_url or os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
     model = model or os.environ.get("OLLAMA_MODEL", "llama3.1")
 
-    try:
-        if client is None:
-            import httpx
-
-            client = httpx.Client(timeout=30.0)
-
+    def _run(active_client) -> CriticVerdict:
         prompt = f"{_SYSTEM_PROMPT}\n\n{_build_payload(songs)}"
-        response = client.post(
+        response = active_client.post(
             f"{base_url}/api/generate",
             json={"model": model, "prompt": prompt, "stream": False},
         )
@@ -65,7 +53,16 @@ def ollama_critique(songs: list, base_url: str = None, model: str = None, client
         return CriticVerdict(
             preferred_index=parsed["preferred_index"], critique=parsed["critique"], available=True
         )
-    except Exception:
+
+    try:
+        if client is None:
+            import httpx
+
+            with httpx.Client(timeout=30.0) as owned_client:
+                return _run(owned_client)
+        return _run(client)
+    except Exception as exc:
+        print(f"ollama_critique failed: {exc}", file=sys.stderr)
         return CriticVerdict(preferred_index=None, critique="", available=False)
 
 
@@ -96,7 +93,8 @@ def openai_critique(songs: list, client=None) -> CriticVerdict:
         return CriticVerdict(
             preferred_index=parsed["preferred_index"], critique=parsed["critique"], available=True
         )
-    except Exception:
+    except Exception as exc:
+        print(f"openai_critique failed: {exc}", file=sys.stderr)
         return CriticVerdict(preferred_index=None, critique="", available=False)
 
 
@@ -121,5 +119,6 @@ def gemini_critique(songs: list, client=None) -> CriticVerdict:
         return CriticVerdict(
             preferred_index=parsed["preferred_index"], critique=parsed["critique"], available=True
         )
-    except Exception:
+    except Exception as exc:
+        print(f"gemini_critique failed: {exc}", file=sys.stderr)
         return CriticVerdict(preferred_index=None, critique="", available=False)

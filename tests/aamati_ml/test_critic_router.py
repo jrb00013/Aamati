@@ -66,3 +66,11 @@ def test_route_critique_skips_unknown_provider_name():
     with patch.dict(PROVIDERS, fake_registry, clear=True):
         result = route_critique(SONGS, providers=["not_a_real_provider", "claude"])
     assert result.available is True
+
+
+def test_route_critique_strips_whitespace_and_drops_empty_provider_names():
+    fake_registry = {"claude": _fake_provider(available=True, preferred_index=0, critique_text="ok")}
+    with patch.dict(PROVIDERS, fake_registry, clear=True):
+        result = route_critique(SONGS, providers=["  claude  ", ""])
+    assert result.available is True
+    assert result.critique == "ok"
