@@ -1,0 +1,61 @@
+<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Aamati logo: a tubby blue alien listening to music">
+  <defs>
+    <radialGradient id="bodyGrad" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#7ee8fa"/>
+      <stop offset="55%" stop-color="#3fa9f5"/>
+      <stop offset="100%" stop-color="#2166c2"/>
+    </radialGradient>
+    <radialGradient id="cheekGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff9ecf" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#ff9ecf" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="waveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffe27a"/>
+      <stop offset="100%" stop-color="#ff9ecf"/>
+    </linearGradient>
+  </defs>
+
+  <!-- soft ground shadow -->
+  <ellipse cx="128" cy="230" rx="62" ry="10" fill="#14284a" opacity="0.18"/>
+
+  <!-- antennae -->
+  <line x1="103" y1="46" x2="94" y2="18" stroke="#2166c2" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="94" cy="14" r="7" fill="#ffe27a"/>
+  <line x1="153" y1="46" x2="162" y2="18" stroke="#2166c2" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="162" cy="14" r="7" fill="#ff9ecf"/>
+
+  <!-- tubby round body -->
+  <ellipse cx="128" cy="140" rx="86" ry="80" fill="url(#bodyGrad)"/>
+
+  <!-- little belly highlight -->
+  <ellipse cx="128" cy="176" rx="46" ry="30" fill="#ffffff" opacity="0.12"/>
+
+  <!-- cheeks -->
+  <circle cx="76" cy="150" r="18" fill="url(#cheekGrad)"/>
+  <circle cx="180" cy="150" r="18" fill="url(#cheekGrad)"/>
+
+  <!-- big listening eyes -->
+  <ellipse cx="103" cy="128" rx="17" ry="20" fill="#0b1730"/>
+  <ellipse cx="153" cy="128" rx="17" ry="20" fill="#0b1730"/>
+  <circle cx="108" cy="121" r="5.5" fill="#ffffff"/>
+  <circle cx="158" cy="121" r="5.5" fill="#ffffff"/>
+  <circle cx="99" cy="133" r="2.4" fill="#ffffff" opacity="0.7"/>
+  <circle cx="149" cy="133" r="2.4" fill="#ffffff" opacity="0.7"/>
+
+  <!-- content little smile -->
+  <path d="M108 162 Q128 178 148 162" stroke="#0b1730" stroke-width="5" fill="none" stroke-linecap="round"/>
+
+  <!-- tiny nub arms, tubby and happy -->
+  <ellipse cx="52" cy="160" rx="12" ry="20" fill="#3fa9f5" transform="rotate(-18 52 160)"/>
+  <ellipse cx="204" cy="160" rx="12" ry="20" fill="#3fa9f5" transform="rotate(18 204 160)"/>
+
+  <!-- little tubby feet -->
+  <ellipse cx="103" cy="214" rx="16" ry="10" fill="#2166c2"/>
+  <ellipse cx="153" cy="214" rx="16" ry="10" fill="#2166c2"/>
+
+  <!-- sound waves it's vibing to -->
+  <path d="M20 130 Q10 140 20 150" stroke="url(#waveGrad)" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M10 122 Q-6 140 10 158" stroke="url(#waveGrad)" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.7"/>
+  <path d="M236 130 Q246 140 236 150" stroke="url(#waveGrad)" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M246 122 Q262 140 246 158" stroke="url(#waveGrad)" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.7"/>
+</svg>
