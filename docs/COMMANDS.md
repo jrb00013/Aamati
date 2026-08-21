@@ -118,6 +118,28 @@ Set `ANTHROPIC_API_KEY` to enable the LLM critique; without it, ranking
 falls back to the deterministic mix-quality score only. Every comparison is
 logged to `data/judgments.jsonl`.
 
+By default, Aamati tries a local Ollama model first, then falls back to
+Claude if Ollama is unavailable. Override the order (or add OpenAI/Gemini)
+with:
+
+```bash
+# One-off override
+python3 aamati_ml/compare_songs.py song_a.wav song_b.wav --provider claude,openai
+
+# Persistent override
+export AAMATI_CRITIC_PROVIDERS=ollama,claude,openai,gemini
+```
+
+Relevant environment variables per provider:
+- `OLLAMA_BASE_URL` (default `http://localhost:11434`), `OLLAMA_MODEL` (default `llama3.1`)
+- `ANTHROPIC_API_KEY` (Claude)
+- `OPENAI_API_KEY` (OpenAI)
+- `GOOGLE_API_KEY` (Gemini)
+
+Every provider degrades gracefully if its server/SDK/key is unavailable —
+comparison always falls back to the deterministic mix-quality score if no
+configured provider succeeds.
+
 Once you've logged at least 20 comparisons, you can manually fine-tune a
 local critic model on that preference data:
 
