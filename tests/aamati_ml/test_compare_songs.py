@@ -1,6 +1,6 @@
 from unittest.mock import patch, MagicMock
 
-from aamati_ml.compare_songs import compare
+from aamati_ml.compare_songs import compare, _result_to_json_dict
 from aamati_ml.src.core.llm_critic import CriticVerdict
 from aamati_ml.src.core.mix_quality_scorer import ScoreResult
 
@@ -119,3 +119,38 @@ def test_compare_merges_emotional_features_into_song_features(
     assert song_features["tempo_bpm"] == 128.0
     assert song_features["mode"] == "minor"
     assert song_features["emotional_character"] == "intense/frantic"
+
+
+@patch("aamati_ml.compare_songs.JudgmentLog")
+@patch("aamati_ml.compare_songs.route_critique")
+@patch("aamati_ml.compare_songs.classify_emotional_character")
+@patch("aamati_ml.compare_songs.extract_emotional_features")
+@patch("aamati_ml.compare_songs.extract_audio_features")
+def test_result_to_json_dict_is_json_serializable_and_matches_shape(
+    mock_extract_audio, mock_extract_emotional, mock_classify, mock_route_critique, mock_log_cls
+):
+    import json
+
+    mock_extract_audio.return_value = FAKE_FEATURES
+    mock_extract_emotional.return_value = FAKE_EMOTIONAL
+    mock_classify.return_value = FAKE_CHARACTER
+    mock_route_critique.return_value = CriticVerdict(preferred_index=1, critique="B wins", available=True)
+    mock_log_cls.return_value = MagicMock()
+
+    result = compare(["a.wav", "b.wav"])
+    payload = _result_to_json_dict(result)
+
+    # Must round-trip through json.dumps without error (this is what the
+    # JUCE plugin's ChildProcess-captured stdout gets parsed from).
+    serialized = json.dumps(payload)
+    reparsed = json.loads(serialized)
+
+    assert reparsed["winner_index"] == 1
+    assert reparsed["critique"] == "B wins"
+    assert reparsed["critic_available"] is True
+    assert len(reparsed["songs"]) == 2
+    for song in reparsed["songs"]:
+        assert set(song.keys()) == {
+            "path", "score_overall", "score_breakdown", "emotional_character",
+            "tempo_bpm", "key", "mode",
+        }
