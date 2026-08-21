@@ -10,3 +10,6 @@ transformers
 trl
 peft
 pytest
+httpx
+openai
+google-generativeai
