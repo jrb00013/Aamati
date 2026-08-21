@@ -15,6 +15,8 @@ from aamati_ml.src.core.audio_features import extract_audio_features
 from aamati_ml.src.core.mix_quality_scorer import score
 from aamati_ml.src.core.critic_router import route_critique
 from aamati_ml.src.core.judgment_log import JudgmentLog
+from aamati_ml.src.core.emotional_features import extract_emotional_features
+from aamati_ml.src.core.emotional_scorer import classify_emotional_character
 
 _AUDIO_EXTENSIONS = {".wav", ".mp3"}
 _DEFAULT_LOG_PATH = os.path.join(
@@ -40,7 +42,10 @@ def compare(paths: list, log_path: str = _DEFAULT_LOG_PATH, providers: list = No
         except Exception as exc:
             print(f"Skipping {path}: {exc}", file=sys.stderr)
             continue
-        songs.append({"path": path, "features": features, "score": score(features)})
+        emotional = extract_emotional_features(path)
+        character = classify_emotional_character(emotional["tempo_bpm"], emotional["mode"])
+        merged_features = {**features, **emotional, "emotional_character": character["label"]}
+        songs.append({"path": path, "features": merged_features, "score": score(merged_features)})
 
     if len(songs) < 2:
         raise ValueError("Need at least 2 successfully-analyzed songs to compare.")
@@ -83,6 +88,7 @@ def main():
         print(f"    Mix-quality score: {song['score'].overall:.1f}/100")
         for name, value in song["score"].breakdown.items():
             print(f"      {name}: {value:.1f}")
+        print(f"    Feel: {song['features'].get('emotional_character', 'unknown')}")
 
     if result["verdict"].available:
         print(f"\nCritic: {result['verdict'].critique}")
