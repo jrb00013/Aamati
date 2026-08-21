@@ -4,3 +4,10 @@ scikit-learn
 joblib
 torch
 skl2onnx
+librosa
+soundfile
+anthropic
+transformers
+trl
+peft
+pytest
