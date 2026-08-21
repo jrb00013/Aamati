@@ -273,6 +273,7 @@ private:
     void createMasteringToolsPanel();
     void createGrooveHumanizationPanel();
     void createDynamicBalancingPanel();
+    void createSongComparisonPanel();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ModernUI)
 };

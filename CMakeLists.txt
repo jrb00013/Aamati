@@ -76,7 +76,8 @@ set(AAMATI_SOURCES
     Source/YinPitchTracker.cpp
     Source/GranularPitchShifter.cpp
     Source/StftPitchShifter.cpp
-    Source/PitchCorrector.cpp)
+    Source/PitchCorrector.cpp
+    Source/CriticPanel.cpp)
 
 target_sources(Aamati PRIVATE ${AAMATI_SOURCES})
 
@@ -98,7 +99,9 @@ target_link_libraries(Aamati
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
 
-target_compile_definitions(Aamati PRIVATE JUCE_DSP=1)
+target_compile_definitions(Aamati PRIVATE
+    JUCE_DSP=1
+    AAMATI_SOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 
 if(DEFINED AAMATI_ONNX_INCLUDE)
     target_include_directories(Aamati PRIVATE "${AAMATI_ONNX_INCLUDE}")
