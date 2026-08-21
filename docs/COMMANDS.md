@@ -106,6 +106,30 @@ pip install pretty_midi
 deactivate
 ```
 
+## Song Comparison / AI Critic
+
+Compare two or more songs and get a mix-quality score plus an LLM critique:
+
+```bash
+python3 aamati_ml/compare_songs.py song_a.wav song_b.wav
+```
+
+Set `ANTHROPIC_API_KEY` to enable the LLM critique; without it, ranking
+falls back to the deterministic mix-quality score only. Every comparison is
+logged to `data/judgments.jsonl`.
+
+Once you've logged at least 20 comparisons, you can manually fine-tune a
+local critic model on that preference data:
+
+```bash
+python3 -m aamati_ml.src.models.rl_finetune \
+    --log-path data/judgments.jsonl \
+    --base-model <huggingface-model-id> \
+    --output-dir aamati_ml/models/trained/critic_dpo
+```
+
+This is a manual, explicit step — it is never triggered automatically.
+
 ---
 
 Legacy notes were merged from `CommandForStarting.txt` and `install_commands.txt`. Prefer the paths above for new setups.
