@@ -140,6 +140,12 @@ Every provider degrades gracefully if its server/SDK/key is unavailable —
 comparison always falls back to the deterministic mix-quality score if no
 configured provider succeeds.
 
+Since Phase 3, the critic also receives tempo, key, mode, and a heuristic
+emotional-character label (e.g. "uplifting/energetic", "somber/melancholic")
+alongside mix-quality features, and is prompted to weigh emotional feel
+together with mix quality rather than judging levels alone. The CLI prints
+this label under each song's score breakdown.
+
 Once you've logged at least 20 comparisons, you can manually fine-tune a
 local critic model on that preference data:
 
