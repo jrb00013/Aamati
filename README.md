@@ -75,6 +75,14 @@ python3 aamati_ml/scripts/train_models.py --models basic advanced
 python3 aamati_ml/main.py --mode predict
 ```
 
+### Song Comparison / AI Critic
+```bash
+# Compare songs and get a mix-quality score + LLM critique
+python3 aamati_ml/compare_songs.py song_a.wav song_b.wav
+
+# See docs/COMMANDS.md for the manual reward-model / fine-tune workflow
+```
+
 ### Automation
 ```bash
 # Run complete training workflow
