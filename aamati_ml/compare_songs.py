@@ -6,6 +6,7 @@ Usage:
 
 import argparse
 import datetime
+import json
 import os
 import sys
 
@@ -69,6 +70,26 @@ def compare(paths: list, log_path: str = _DEFAULT_LOG_PATH, providers: list = No
     return {"songs": songs, "verdict": verdict, "winner_index": winner_index}
 
 
+def _result_to_json_dict(result: dict) -> dict:
+    return {
+        "songs": [
+            {
+                "path": song["path"],
+                "score_overall": song["score"].overall,
+                "score_breakdown": song["score"].breakdown,
+                "emotional_character": song["features"].get("emotional_character", "unknown"),
+                "tempo_bpm": song["features"].get("tempo_bpm"),
+                "key": song["features"].get("key"),
+                "mode": song["features"].get("mode"),
+            }
+            for song in result["songs"]
+        ],
+        "winner_index": result["winner_index"],
+        "critique": result["verdict"].critique,
+        "critic_available": result["verdict"].available,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description="Compare songs and pick the best-sounding one.")
     parser.add_argument("paths", nargs="+", help="Paths to WAV/MP3 files to compare")
@@ -77,10 +98,26 @@ def main():
         default=None,
         help="Comma-separated critic provider order, e.g. 'ollama,claude'. Defaults to AAMATI_CRITIC_PROVIDERS env or 'ollama,claude'.",
     )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print machine-readable JSON to stdout instead of human-readable text (used by the JUCE plugin UI).",
+    )
     args = parser.parse_args()
 
     providers = args.provider.split(",") if args.provider else None
-    result = compare(args.paths, providers=providers)
+
+    try:
+        result = compare(args.paths, providers=providers)
+    except Exception as exc:
+        if args.json:
+            print(json.dumps({"error": str(exc)}))
+            sys.exit(1)
+        raise
+
+    if args.json:
+        print(json.dumps(_result_to_json_dict(result)))
+        return
 
     for i, song in enumerate(result["songs"]):
         marker = "WINNER" if i == result["winner_index"] else ""

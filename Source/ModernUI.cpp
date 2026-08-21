@@ -1,4 +1,5 @@
 #include "ModernUI.h"
+#include "CriticPanel.h"
 #include <cmath>
 
 namespace
@@ -709,7 +710,8 @@ void ModernUI::createFeatureButtons()
         {"Mood Remixer", "Mood transform"},
         {"Mastering Tools", "Polish & glue"},
         {"Groove Humanizer", "Micro-timing"},
-        {"Dynamic Balancer", "Energy balance"}};
+        {"Dynamic Balancer", "Energy balance"},
+        {"AI Music Critic", "Compare songs & get a verdict"}};
 
     featureButtons.clear();
 
@@ -755,6 +757,7 @@ void ModernUI::createFeaturePanels()
     createMasteringToolsPanel();
     createGrooveHumanizationPanel();
     createDynamicBalancingPanel();
+    createSongComparisonPanel();
 }
 
 void ModernUI::createEmotionalOptimizationPanel()
@@ -1081,6 +1084,14 @@ void ModernUI::createDynamicBalancingPanel()
         balanceButton->setBounds(r.withSizeKeepingCentre(220, 40));
     };
     featurePanels["Dynamic Balancer"] = panel;
+    featurePanel.addChildComponent(panel);
+}
+
+void ModernUI::createSongComparisonPanel()
+{
+    auto* panel = new CriticPanel();
+    panel->setName("AI Music Critic");
+    featurePanels["AI Music Critic"] = panel;
     featurePanel.addChildComponent(panel);
 }
 

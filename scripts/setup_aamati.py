@@ -62,7 +62,7 @@ class AamatiSetup:
         """Install Python dependencies."""
         print("\n📦 Installing Python dependencies...")
         
-        requirements = [
+        base_requirements = [
             "pandas>=1.3.0",
             "numpy>=1.21.0",
             "scikit-learn>=1.0.0",
@@ -74,24 +74,64 @@ class AamatiSetup:
             "matplotlib>=3.4.0",
             "seaborn>=0.11.0"
         ]
-        
+
+        requirements_file = self.base_dir / "requirements.txt"
+        file_requirements = []
+        if requirements_file.exists():
+            file_requirements = [
+                line.strip()
+                for line in requirements_file.read_text().splitlines()
+                if line.strip() and not line.strip().startswith("#")
+            ]
+
+        # requirements.txt is the source of truth for the AI-critic feature's
+        # deps (librosa, anthropic, httpx, etc.); the hardcoded list above
+        # predates it and is kept for anything not yet migrated there.
+        seen = set()
+        requirements = []
+        for req in file_requirements + base_requirements:
+            name = req.split(">=")[0].split("==")[0].strip().lower()
+            if name in seen:
+                continue
+            seen.add(name)
+            requirements.append(req)
+
         try:
             for req in requirements:
                 print(f"  Installing {req}...")
-                result = subprocess.run(
-                    [sys.executable, "-m", "pip", "install", req],
-                    capture_output=True,
-                    text=True,
-                    check=True
-                )
-            
+                self._pip_install(req)
+
             print("✅ Python dependencies installed successfully")
             self.setup_status["python_deps"] = True
             return True
-            
+
         except subprocess.CalledProcessError as e:
             print(f"❌ Failed to install Python dependencies: {e}")
             return False
+
+    def _pip_install(self, package: str) -> None:
+        """Run `pip install <package>`, retrying with --break-system-packages
+        on PEP 668 "externally-managed-environment" systems (modern Debian/
+        Ubuntu). This is a local dev-tooling setup script, not a redistributed
+        package, so overriding that guard here is the pragmatic choice."""
+        result = subprocess.run(
+            [sys.executable, "-m", "pip", "install", package],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            return
+
+        if "externally-managed-environment" in (result.stderr or ""):
+            subprocess.run(
+                [sys.executable, "-m", "pip", "install", "--break-system-packages", package],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            return
+
+        raise subprocess.CalledProcessError(result.returncode, result.args, result.stdout, result.stderr)
     
     def install_onnx_runtime(self) -> bool:
         """Install ONNX Runtime for the current platform."""
@@ -99,13 +139,8 @@ class AamatiSetup:
         
         try:
             # Install ONNX Runtime Python package
-            result = subprocess.run(
-                [sys.executable, "-m", "pip", "install", "onnxruntime"],
-                capture_output=True,
-                text=True,
-                check=True
-            )
-            
+            self._pip_install("onnxruntime")
+
             print("✅ ONNX Runtime Python package installed")
             
             # For JUCE plugin, we need the C++ libraries
