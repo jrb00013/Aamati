@@ -12,11 +12,11 @@ FAKE_FEATURES = {
 
 
 @patch("aamati_ml.compare_songs.JudgmentLog")
-@patch("aamati_ml.compare_songs.critique")
+@patch("aamati_ml.compare_songs.route_critique")
 @patch("aamati_ml.compare_songs.extract_audio_features")
-def test_compare_uses_llm_verdict_when_available(mock_extract, mock_critique, mock_log_cls):
+def test_compare_uses_llm_verdict_when_available(mock_extract, mock_route_critique, mock_log_cls):
     mock_extract.return_value = FAKE_FEATURES
-    mock_critique.return_value = CriticVerdict(preferred_index=1, critique="B is better", available=True)
+    mock_route_critique.return_value = CriticVerdict(preferred_index=1, critique="B is better", available=True)
     mock_log_cls.return_value = MagicMock()
 
     result = compare(["a.wav", "b.wav"])
@@ -26,14 +26,14 @@ def test_compare_uses_llm_verdict_when_available(mock_extract, mock_critique, mo
 
 
 @patch("aamati_ml.compare_songs.JudgmentLog")
-@patch("aamati_ml.compare_songs.critique")
+@patch("aamati_ml.compare_songs.route_critique")
 @patch("aamati_ml.compare_songs.extract_audio_features")
-def test_compare_falls_back_to_score_when_llm_unavailable(mock_extract, mock_critique, mock_log_cls):
+def test_compare_falls_back_to_score_when_llm_unavailable(mock_extract, mock_route_critique, mock_log_cls):
     mock_extract.side_effect = [
         FAKE_FEATURES,
         {**FAKE_FEATURES, "clipping_ratio": 0.2, "true_peak_dbfs": 1.0},
     ]
-    mock_critique.return_value = CriticVerdict(preferred_index=None, critique="", available=False)
+    mock_route_critique.return_value = CriticVerdict(preferred_index=None, critique="", available=False)
     mock_log_cls.return_value = MagicMock()
 
     result = compare(["clean.wav", "clipped.wav"])
@@ -42,14 +42,28 @@ def test_compare_falls_back_to_score_when_llm_unavailable(mock_extract, mock_cri
 
 
 @patch("aamati_ml.compare_songs.JudgmentLog")
-@patch("aamati_ml.compare_songs.critique")
+@patch("aamati_ml.compare_songs.route_critique")
 @patch("aamati_ml.compare_songs.extract_audio_features")
-def test_compare_logs_the_judgment(mock_extract, mock_critique, mock_log_cls):
+def test_compare_logs_the_judgment(mock_extract, mock_route_critique, mock_log_cls):
     mock_extract.return_value = FAKE_FEATURES
-    mock_critique.return_value = CriticVerdict(preferred_index=0, critique="fine", available=True)
+    mock_route_critique.return_value = CriticVerdict(preferred_index=0, critique="fine", available=True)
     mock_log_instance = MagicMock()
     mock_log_cls.return_value = mock_log_instance
 
     compare(["a.wav", "b.wav"])
 
     mock_log_instance.append.assert_called_once()
+
+
+@patch("aamati_ml.compare_songs.JudgmentLog")
+@patch("aamati_ml.compare_songs.route_critique")
+@patch("aamati_ml.compare_songs.extract_audio_features")
+def test_compare_passes_providers_through_to_router(mock_extract, mock_route_critique, mock_log_cls):
+    mock_extract.return_value = FAKE_FEATURES
+    mock_route_critique.return_value = CriticVerdict(preferred_index=0, critique="ok", available=True)
+    mock_log_cls.return_value = MagicMock()
+
+    compare(["a.wav", "b.wav"], providers=["ollama", "claude"])
+
+    call_args = mock_route_critique.call_args
+    assert call_args.kwargs.get("providers") == ["ollama", "claude"] or call_args.args[1] == ["ollama", "claude"]

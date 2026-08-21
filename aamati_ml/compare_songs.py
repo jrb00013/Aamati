@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from aamati_ml.src.core.audio_features import extract_audio_features
 from aamati_ml.src.core.mix_quality_scorer import score
-from aamati_ml.src.core.llm_critic import critique
+from aamati_ml.src.core.critic_router import route_critique
 from aamati_ml.src.core.judgment_log import JudgmentLog
 
 _AUDIO_EXTENSIONS = {".wav", ".mp3"}
@@ -32,7 +32,7 @@ def _extract_features_for(path: str) -> dict:
     )
 
 
-def compare(paths: list, log_path: str = _DEFAULT_LOG_PATH) -> dict:
+def compare(paths: list, log_path: str = _DEFAULT_LOG_PATH, providers: list = None) -> dict:
     songs = []
     for path in paths:
         try:
@@ -45,7 +45,9 @@ def compare(paths: list, log_path: str = _DEFAULT_LOG_PATH) -> dict:
     if len(songs) < 2:
         raise ValueError("Need at least 2 successfully-analyzed songs to compare.")
 
-    verdict = critique([{"path": s["path"], "features": s["features"]} for s in songs])
+    verdict = route_critique(
+        [{"path": s["path"], "features": s["features"]} for s in songs], providers=providers
+    )
 
     if verdict.available and verdict.preferred_index is not None:
         winner_index = verdict.preferred_index
@@ -65,9 +67,15 @@ def compare(paths: list, log_path: str = _DEFAULT_LOG_PATH) -> dict:
 def main():
     parser = argparse.ArgumentParser(description="Compare songs and pick the best-sounding one.")
     parser.add_argument("paths", nargs="+", help="Paths to WAV/MP3 files to compare")
+    parser.add_argument(
+        "--provider",
+        default=None,
+        help="Comma-separated critic provider order, e.g. 'ollama,claude'. Defaults to AAMATI_CRITIC_PROVIDERS env or 'ollama,claude'.",
+    )
     args = parser.parse_args()
 
-    result = compare(args.paths)
+    providers = args.provider.split(",") if args.provider else None
+    result = compare(args.paths, providers=providers)
 
     for i, song in enumerate(result["songs"]):
         marker = "WINNER" if i == result["winner_index"] else ""
