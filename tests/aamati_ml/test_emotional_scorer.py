@@ -37,6 +37,11 @@ def test_unknown_mode_returns_neutral_fallback():
     assert "could not be determined" in result["descriptor"]
 
 
+def test_zero_tempo_returns_indeterminate():
+    result = classify_emotional_character(tempo_bpm=0.0, mode="minor")
+    assert result["label"] == "indeterminate"
+
+
 def test_result_always_has_label_and_descriptor_keys():
     for tempo in (50.0, 110.0, 200.0):
         for mode in ("major", "minor", "unknown"):

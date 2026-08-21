@@ -51,7 +51,7 @@ def _tempo_band(tempo_bpm: float) -> str:
 
 
 def classify_emotional_character(tempo_bpm: float, mode: str) -> dict:
-    if mode not in ("major", "minor"):
+    if mode not in ("major", "minor") or tempo_bpm <= 0.0:
         return dict(_UNKNOWN_RESULT)
     band = _tempo_band(tempo_bpm)
     return dict(_TABLE[(band, mode)])

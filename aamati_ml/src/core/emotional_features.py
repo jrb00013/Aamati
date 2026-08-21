@@ -31,6 +31,8 @@ def _estimate_key_and_mode(chroma_mean: np.ndarray):
         if minor_corr > best_score:
             best_score = minor_corr
             best_key, best_mode = _PITCH_CLASSES[shift], "minor"
+    if not np.isfinite(best_score):
+        return "unknown", "unknown", 0.0
     confidence = float(max(0.0, min(1.0, (best_score + 1.0) / 2.0)))
     return best_key, best_mode, confidence
 
@@ -48,7 +50,7 @@ def extract_emotional_features(path: str) -> dict:
 
         chroma = librosa.feature.chroma_cqt(y=y, sr=sr)
         chroma_mean = chroma.mean(axis=1)
-        if np.allclose(chroma_mean, 0.0):
+        if np.allclose(chroma_mean, 0.0) or chroma_mean.std() == 0:
             return {**_FALLBACK, "tempo_bpm": max(0.0, tempo_bpm)}
 
         key, mode, confidence = _estimate_key_and_mode(chroma_mean)

@@ -1,7 +1,10 @@
 import numpy as np
 import soundfile as sf
 
-from aamati_ml.src.core.emotional_features import extract_emotional_features
+from aamati_ml.src.core.emotional_features import (
+    _estimate_key_and_mode,
+    extract_emotional_features,
+)
 
 SR = 22050
 
@@ -51,6 +54,39 @@ def test_degrades_gracefully_on_silent_audio(tmp_path):
     features = extract_emotional_features(str(path))
     assert features["tempo_bpm"] >= 0.0
     assert features["mode"] in ("major", "minor", "unknown")
+
+
+def test_estimate_key_and_mode_constant_chroma_returns_unknown():
+    # Note: this calls the helper directly with a degenerate zero-variance
+    # vector, which still triggers numpy's internal corrcoef RuntimeWarning
+    # (the upstream guard in extract_emotional_features avoids that by
+    # short-circuiting before this helper is ever called; see the
+    # end-to-end test below for the warning-free path).
+    key, mode, confidence = _estimate_key_and_mode(np.ones(12))
+    assert (key, mode, confidence) == ("unknown", "unknown", 0.0)
+
+
+def test_degrades_gracefully_on_constant_dc_audio(tmp_path, monkeypatch, recwarn):
+    # A degenerate zero-variance chroma vector (e.g. from a constant/silent
+    # signal that still produces a nonzero, flat chroma reading) must not
+    # fabricate a key/mode via the upstream short-circuit guard.
+    import librosa
+
+    class _FakeChroma:
+        def mean(self, axis):
+            return np.ones(12)
+
+    monkeypatch.setattr(librosa.feature, "chroma_cqt", lambda y, sr: _FakeChroma())
+
+    constant_signal = np.full(SR * 2, 0.5, dtype=np.float32)
+    path = tmp_path / "constant_dc.wav"
+    sf.write(str(path), constant_signal, SR)
+    features = extract_emotional_features(str(path))
+    assert features["mode"] == "unknown"
+    assert features["key"] == "unknown"
+    assert features["mode_confidence"] == 0.0
+    runtime_warnings = [w for w in recwarn.list if issubclass(w.category, RuntimeWarning)]
+    assert not runtime_warnings, f"unexpected RuntimeWarnings: {runtime_warnings}"
 
 
 def test_degrades_gracefully_on_missing_file():
