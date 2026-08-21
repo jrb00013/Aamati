@@ -1853,12 +1853,15 @@ void ModernUI::toggleAdvancedFeatures()
 
 void ModernUI::onUploadMIDI()
 {
-    juce::FileChooser chooser("Select MIDI file", juce::File(), "*.mid;*.midi");
-    if (chooser.browseForFileToOpen())
-    {
-        juce::File selectedFile = chooser.getResult();
-        setMoodAnalysis("Import: " + selectedFile.getFileName().toStdString());
-    }
+    fileChooser = std::make_unique<juce::FileChooser>("Select MIDI file", juce::File(), "*.mid;*.midi");
+
+    fileChooser->launchAsync(
+        juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+        [this](const juce::FileChooser& chooser) {
+            auto selectedFile = chooser.getResult();
+            if (selectedFile != juce::File{})
+                setMoodAnalysis("Import: " + selectedFile.getFileName().toStdString());
+        });
 }
 
 void ModernUI::onDownloadReport()

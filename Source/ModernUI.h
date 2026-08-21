@@ -220,6 +220,7 @@ private:
 
     bool showAdvancedFeatures = false;
     MoodDisplay currentMood;
+    std::unique_ptr<juce::FileChooser> fileChooser;
 
     juce::Rectangle<int> zoneTimeline;
     juce::Rectangle<int> zoneDetail;

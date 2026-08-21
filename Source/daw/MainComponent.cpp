@@ -45,25 +45,32 @@ void MainComponent::resized()
 
 void MainComponent::openFile()
 {
-    juce::FileChooser chooser("Select WAV", juce::File{}, "*.wav");
+    fileChooser = std::make_unique<juce::FileChooser>("Select WAV", juce::File{}, "*.wav");
 
-    if (chooser.browseForFileToOpen())
+    fileChooser->launchAsync(
+        juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+        [this](const juce::FileChooser& chooser) {
+            auto f = chooser.getResult();
+            if (f != juce::File{})
+                loadChosenFile(f);
+        });
+}
+
+void MainComponent::loadChosenFile(const juce::File& f)
+{
+    readerSource.reset();
+    transportSource.stop();
+    transportSource.setSource(nullptr);
+
+    if (auto* reader = formatManager.createReaderFor(f))
     {
-        const auto f = chooser.getResult();
-        readerSource.reset();
-        transportSource.stop();
-        transportSource.setSource(nullptr);
+        readerSource = std::make_unique<juce::AudioFormatReaderSource>(reader, true);
+        transportSource.setSource(readerSource.get(), 0, nullptr, reader->sampleRate);
 
-        if (auto* reader = formatManager.createReaderFor(f))
-        {
-            readerSource = std::make_unique<juce::AudioFormatReaderSource>(reader, true);
-            transportSource.setSource(readerSource.get(), 0, nullptr, reader->sampleRate);
+        if (auto* dev = deviceManager.getCurrentAudioDevice())
+            transportSource.prepareToPlay(dev->getCurrentBufferSizeSamples(), dev->getCurrentSampleRate());
 
-            if (auto* dev = getAudioDeviceManager().getCurrentAudioDevice())
-                transportSource.prepareToPlay(dev->getCurrentBufferSizeSamples(), dev->getCurrentSampleRate());
-
-            statusLabel.setText("Playing: " + f.getFileName(), juce::dontSendNotification);
-            transportSource.start();
-        }
+        statusLabel.setText("Playing: " + f.getFileName(), juce::dontSendNotification);
+        transportSource.start();
     }
 }
