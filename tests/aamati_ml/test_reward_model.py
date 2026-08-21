@@ -48,6 +48,37 @@ def test_train_succeeds_with_enough_entries(tmp_path):
     assert model.predict(good) > model.predict(bad)
 
 
+def test_reward_model_prefers_clean_mix_even_when_both_logged_as_preferred(tmp_path):
+    """A clean mix should score higher than a clipped mix even if the
+    judgment log happened to mark the clipped one as 'preferred' -- the
+    deterministic score is blended into the target, not just the binary
+    preference label."""
+    log_path = tmp_path / "judgments.jsonl"
+    clean = {k: 0.0 for k in FEATURE_KEYS}
+    clean["integrated_lufs"] = -14.0
+    clean["clipping_ratio"] = 0.0
+    clean["crest_factor_db"] = 12.0
+    clipped = {k: 0.0 for k in FEATURE_KEYS}
+    clipped["integrated_lufs"] = -14.0
+    clipped["clipping_ratio"] = 0.3
+    clipped["crest_factor_db"] = 2.0
+
+    with open(log_path, "w", encoding="utf-8") as f:
+        for i in range(25):
+            entry = {
+                "songs": [{"path": "clipped.wav", "features": clipped}, {"path": "clean.wav", "features": clean}],
+                "preferred_index": 0,
+                "critique": "preferred the clipped one this time",
+                "timestamp": str(i),
+            }
+            f.write(json.dumps(entry) + "\n")
+
+    model = RewardModel()
+    model.train(str(log_path), min_entries=20)
+
+    assert model.predict(clean) > model.predict(clipped)
+
+
 def test_save_and_load_round_trip(tmp_path):
     log_path = tmp_path / "judgments.jsonl"
     _write_log(log_path, 25)
