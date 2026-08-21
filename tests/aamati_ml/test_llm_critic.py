@@ -49,3 +49,10 @@ def test_critique_handles_malformed_json_gracefully():
     client = _mock_client_returning("not json at all")
     result = critique(SONGS, client=client)
     assert result.available is False
+
+
+def test_critique_rejects_out_of_range_preferred_index():
+    client = _mock_client_returning('{"preferred_index": 5, "critique": "ok"}')
+    result = critique(SONGS, client=client)
+    assert result.available is False
+    assert result.preferred_index is None

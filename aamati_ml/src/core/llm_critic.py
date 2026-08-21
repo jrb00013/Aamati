@@ -53,11 +53,15 @@ def critique(songs: list, client=None) -> CriticVerdict:
             max_tokens=512,
             system=_SYSTEM_PROMPT,
             messages=[{"role": "user", "content": json.dumps(payload)}],
+            timeout=30.0,
         )
         text = response.content[0].text
         parsed = json.loads(text)
+        preferred_index = int(parsed["preferred_index"])
+        if not (0 <= preferred_index < len(songs)):
+            return CriticVerdict(preferred_index=None, critique="", available=False)
         return CriticVerdict(
-            preferred_index=int(parsed["preferred_index"]),
+            preferred_index=preferred_index,
             critique=str(parsed["critique"]),
             available=True,
         )
