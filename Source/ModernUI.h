@@ -177,7 +177,8 @@ private:
     juce::Label confidenceLabel;
     juce::Label tagsLabel;
     juce::Label analysisLabel;
-    juce::ProgressBar moodProgressBar;
+    double moodProgressValue = 0.0;
+    juce::ProgressBar moodProgressBar { moodProgressValue };
 
     juce::Label inspectorTitleLabel;
     juce::Label keyReadoutLabel;
@@ -207,7 +208,7 @@ private:
 
     struct FeatureButton
     {
-        juce::TextButton button;
+        std::unique_ptr<juce::TextButton> button;
         std::string name;
         std::string description;
         juce::Colour color;
@@ -220,6 +221,7 @@ private:
 
     bool showAdvancedFeatures = false;
     MoodDisplay currentMood;
+    std::unique_ptr<juce::FileChooser> fileChooser;
 
     juce::Rectangle<int> zoneTimeline;
     juce::Rectangle<int> zoneDetail;

@@ -8,7 +8,7 @@ Ordered backlog so each layer builds on the last. Pull items into sprints as nee
 
 - Install and use **CMake** in the dev environment; keep configure/build commands discoverable (see `docs/COMMANDS.md` if present, or root README). `./setup.sh` now automates this end-to-end.
 - Add **CI** (e.g. GitHub Actions): configure CMake, build **Aamati** (plugin + Standalone) and **AamatiStudio**, optional smoke step. Extend to a **cross-compilation matrix** (macOS universal Intel/Apple Silicon, Windows) once single-platform CI is green, so VST3/AU artifacts build automatically for distribution.
-- Document the **ONNX Runtime** path: local `onnxruntime/` vs downloaded prebuild; call out **Linux x64** vs other platforms.
+- Document the **ONNX Runtime** path: local `onnxruntime/` vs downloaded prebuild; call out **Linux x64** vs other platforms. Note: CI (`.github/workflows/ci.yml`) deliberately skips the `onnxruntime/` submodule and always uses the prebuilt `v1.16.3` download (building ORT from source is impractical in CI — 30-60+ min, high RAM), while local dev builds with the submodule present now build the bumped `v1.29.0` from source. That version skew between CI-verified and locally-built binaries should be resolved (e.g. bump `ORT_VERSION` in `CMakeLists.txt` to match, or vice versa) before relying on CI as a full stand-in for a local build.
 
 ---
 

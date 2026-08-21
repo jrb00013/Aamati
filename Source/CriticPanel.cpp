@@ -85,22 +85,27 @@ void CriticPanel::resized()
 
 void CriticPanel::chooseSong(int index)
 {
-    juce::FileChooser chooser(index == 0 ? "Select Song A" : "Select Song B",
-                               juce::File(), "*.wav;*.mp3");
-    if (chooser.browseForFileToOpen())
-    {
-        auto file = chooser.getResult();
-        if (index == 0)
-        {
-            songAFile = file;
-            songALabel.setText("Song A: " + file.getFileName(), juce::dontSendNotification);
-        }
-        else
-        {
-            songBFile = file;
-            songBLabel.setText("Song B: " + file.getFileName(), juce::dontSendNotification);
-        }
-    }
+    fileChooser = std::make_unique<juce::FileChooser>(
+        index == 0 ? "Select Song A" : "Select Song B", juce::File(), "*.wav;*.mp3");
+
+    fileChooser->launchAsync(
+        juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+        [this, index](const juce::FileChooser& chooser) {
+            auto file = chooser.getResult();
+            if (file == juce::File{})
+                return;
+
+            if (index == 0)
+            {
+                songAFile = file;
+                songALabel.setText("Song A: " + file.getFileName(), juce::dontSendNotification);
+            }
+            else
+            {
+                songBFile = file;
+                songBLabel.setText("Song B: " + file.getFileName(), juce::dontSendNotification);
+            }
+        });
 }
 
 juce::File CriticPanel::resolveAamatiRoot()

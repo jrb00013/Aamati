@@ -44,7 +44,14 @@ public:
     void adjustDensityForEmotion(std::vector<MIDINote>& notes, float complexity, float energy);
     void adjustHarmonicTension(std::vector<MIDINote>& notes, float tension, float brightness);
     void adjustGrooveForEmotion(std::vector<MIDINote>& notes, float danceability, float tempo);
-    
+
+    // Advanced emotional processing
+    void applyDynamicShaping(std::vector<MIDINote>& notes, const EmotionalProfile& profile);
+    void applyArticulationVariation(std::vector<MIDINote>& notes, const EmotionalProfile& profile);
+    void applyPhrasingEnhancement(std::vector<MIDINote>& notes, const EmotionalProfile& profile);
+    void applyPhraseDynamics(std::vector<MIDINote>& notes, size_t start, size_t end, const EmotionalProfile& profile);
+    void applyPhraseTiming(std::vector<MIDINote>& notes, size_t start, size_t end, const EmotionalProfile& profile);
+
     // Preset management
     void loadEmotionalPreset(const std::string& presetName);
     void saveEmotionalPreset(const std::string& presetName, const EmotionalProfile& profile);

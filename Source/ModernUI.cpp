@@ -76,7 +76,7 @@ struct ModernUI::ModernUILookAndFeel : juce::LookAndFeel_V4
         setColour(juce::PopupMenu::highlightedTextColourId, ui.style.primaryBright);
         setColour(juce::TabbedComponent::backgroundColourId, ui.style.surface);
         setColour(juce::TabbedButtonBar::tabOutlineColourId, ui.style.borderSubtle);
-        setColour(juce::TabbedButtonBar::frontColourId, ui.style.surfaceElevated);
+        setColour(juce::TabbedButtonBar::frontOutlineColourId, ui.style.surfaceElevated);
         setColour(juce::TabbedButtonBar::tabTextColourId, ui.style.muted);
     }
 
@@ -467,7 +467,7 @@ void ModernUI::setupUI()
     analysisLabel.setColour(juce::Label::backgroundColourId, juce::Colours::transparentBlack);
     moodPanel.addAndMakeVisible(analysisLabel);
 
-    moodProgressBar.setPercentage(0.0);
+    moodProgressValue = 0.0;
     moodProgressBar.setColour(juce::ProgressBar::backgroundColourId, style.surface.darker(0.15f));
     moodProgressBar.setColour(juce::ProgressBar::foregroundColourId, style.accent);
     moodPanel.addAndMakeVisible(moodProgressBar);
@@ -719,18 +719,19 @@ void ModernUI::createFeatureButtons()
         FeatureButton fb;
         fb.name = name;
         fb.description = features[i].second;
-        fb.button.setButtonText(name);
-        fb.button.setColour(juce::TextButton::buttonColourId, style.surfaceElevated);
-        fb.button.setColour(juce::TextButton::textColourOnId, style.primaryBright);
-        fb.button.setColour(juce::TextButton::textColourOffId, style.muted);
+        fb.button = std::make_unique<juce::TextButton>();
+        fb.button->setButtonText(name);
+        fb.button->setColour(juce::TextButton::buttonColourId, style.surfaceElevated);
+        fb.button->setColour(juce::TextButton::textColourOnId, style.primaryBright);
+        fb.button->setColour(juce::TextButton::textColourOffId, style.muted);
         if (i < 6)
             fb.color = style.primary;
         else if (i < 9)
             fb.color = style.accent;
         else
             fb.color = style.success;
-        fb.button.onClick = [this, n = name] { showFeaturePanel(n); };
-        navContent.addAndMakeVisible(fb.button);
+        fb.button->onClick = [this, n = name] { showFeaturePanel(n); };
+        navContent.addAndMakeVisible(*fb.button);
         featureButtons.push_back(std::move(fb));
     };
 
@@ -1525,15 +1526,15 @@ void ModernUI::layoutNavRail()
 
     placeHeading(navSec1);
     for (int i = 0; i < 6; ++i)
-        placeBtn(featureButtons[(size_t) i].button);
+        placeBtn(*featureButtons[(size_t) i].button);
     y += 6;
     placeHeading(navSec2);
     for (int i = 6; i < 9; ++i)
-        placeBtn(featureButtons[(size_t) i].button);
+        placeBtn(*featureButtons[(size_t) i].button);
     y += 6;
     placeHeading(navSec3);
     for (int i = 9; i < (int) featureButtons.size(); ++i)
-        placeBtn(featureButtons[(size_t) i].button);
+        placeBtn(*featureButtons[(size_t) i].button);
 
     navContent.setSize(w, y + 12);
 }
@@ -1796,7 +1797,7 @@ void ModernUI::updateMoodDisplay(const MoodDisplay& mood)
     }
     tagsLabel.setText(tagsText, juce::dontSendNotification);
 
-    moodProgressBar.setPercentage(mood.confidence);
+    moodProgressValue = mood.confidence;
     keyReadoutLabel.setText("KEY  —  " + mood.primaryMood, juce::dontSendNotification);
     phaseReadoutLabel.setText("PHASE  LIVE", juce::dontSendNotification);
 
@@ -1853,12 +1854,15 @@ void ModernUI::toggleAdvancedFeatures()
 
 void ModernUI::onUploadMIDI()
 {
-    juce::FileChooser chooser("Select MIDI file", juce::File(), "*.mid;*.midi");
-    if (chooser.browseForFileToOpen())
-    {
-        juce::File selectedFile = chooser.getResult();
-        setMoodAnalysis("Import: " + selectedFile.getFileName().toStdString());
-    }
+    fileChooser = std::make_unique<juce::FileChooser>("Select MIDI file", juce::File(), "*.mid;*.midi");
+
+    fileChooser->launchAsync(
+        juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+        [this](const juce::FileChooser& chooser) {
+            auto selectedFile = chooser.getResult();
+            if (selectedFile != juce::File{})
+                setMoodAnalysis("Import: " + selectedFile.getFileName().toStdString());
+        });
 }
 
 void ModernUI::onDownloadReport()
@@ -1870,8 +1874,9 @@ void ModernUI::updateFeatureButtonStates()
 {
     for (auto& button : featureButtons)
     {
-        button.isActive = (activeFeaturePanel != nullptr && activeFeaturePanel->getName() == button.name);
-        button.button.setColour(juce::TextButton::buttonColourId,
+        button.isActive = (activeFeaturePanel != nullptr
+                            && activeFeaturePanel->getName().toStdString() == button.name);
+        button.button->setColour(juce::TextButton::buttonColourId,
                                 button.isActive ? button.color.withAlpha(0.33f) : style.surfaceElevated);
     }
 }

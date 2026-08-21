@@ -53,4 +53,7 @@ private:
     double calculateAvgPolyphony(const std::vector<float>& audioData, double sampleRate);
     double calculateSyncopation(const std::vector<float>& audioData, double sampleRate);
     double calculateOnsetEntropy(const std::vector<float>& audioData, double sampleRate);
+    std::vector<float> calculateAutocorrelation(const std::vector<float>& audioData);
+    std::vector<int> findPeaks(const std::vector<float>& data);
+    std::vector<float> detectOnsets(const std::vector<float>& audioData, double sampleRate);
 };

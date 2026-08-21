@@ -65,7 +65,7 @@ public:
     void updateContext(const GenerationContext& context);
     
     // Pattern generation based on mood
-    GeneratedPattern generateMoodPattern(const std::string& mood, double duration, const std::string& patternType);
+    GeneratedPattern generateMoodPattern(const std::string& mood, double duration, const std::string& patternType = "melody");
     GeneratedPattern generateTransitionPattern(const std::string& fromMood, const std::string& toMood, double duration);
     
     // Hybrid mood system

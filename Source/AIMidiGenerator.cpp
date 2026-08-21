@@ -30,74 +30,74 @@ void AIMidiGenerator::initializeHybridMoods()
     // Define 30+ hybrid mood combinations with their characteristics
     
     // Single mood intensifications (same mood repeated)
-    hybridMoods["romantic-romantic"] = {"romantic", "romantic", {0.5f, 0.5f}, "deep-romance"};
-    hybridMoods["dreamy-dreamy"] = {"dreamy", "dreamy", {0.5f, 0.5f}, "ethereal-bliss"};
-    hybridMoods["chill-chill"] = {"chill", "chill", {0.5f, 0.5f}, "zen-calm"};
-    hybridMoods["energetic-energetic"] = {"energetic", "energetic", {0.5f, 0.5f}, "pure-energy"};
-    hybridMoods["suspenseful-suspenseful"] = {"suspenseful", "suspenseful", {0.5f, 0.5f}, "deep-tension"};
-    hybridMoods["uplifting-uplifting"] = {"uplifting", "uplifting", {0.5f, 0.5f}, "pure-joy"};
-    hybridMoods["ominous-ominous"] = {"ominous", "ominous", {0.5f, 0.5f}, "dark-abyss"};
-    hybridMoods["gritty-gritty"] = {"gritty", "gritty", {0.5f, 0.5f}, "raw-power"};
-    hybridMoods["frantic-frantic"] = {"frantic", "frantic", {0.5f, 0.5f}, "pure-chaos"};
-    hybridMoods["focused-focused"] = {"focused", "focused", {0.5f, 0.5f}, "laser-precision"};
+    hybridMoods["romantic-romantic"] = {{"romantic", "romantic"}, {0.5f, 0.5f}, "deep-romance"};
+    hybridMoods["dreamy-dreamy"] = {{"dreamy", "dreamy"}, {0.5f, 0.5f}, "ethereal-bliss"};
+    hybridMoods["chill-chill"] = {{"chill", "chill"}, {0.5f, 0.5f}, "zen-calm"};
+    hybridMoods["energetic-energetic"] = {{"energetic", "energetic"}, {0.5f, 0.5f}, "pure-energy"};
+    hybridMoods["suspenseful-suspenseful"] = {{"suspenseful", "suspenseful"}, {0.5f, 0.5f}, "deep-tension"};
+    hybridMoods["uplifting-uplifting"] = {{"uplifting", "uplifting"}, {0.5f, 0.5f}, "pure-joy"};
+    hybridMoods["ominous-ominous"] = {{"ominous", "ominous"}, {0.5f, 0.5f}, "dark-abyss"};
+    hybridMoods["gritty-gritty"] = {{"gritty", "gritty"}, {0.5f, 0.5f}, "raw-power"};
+    hybridMoods["frantic-frantic"] = {{"frantic", "frantic"}, {0.5f, 0.5f}, "pure-chaos"};
+    hybridMoods["focused-focused"] = {{"focused", "focused"}, {0.5f, 0.5f}, "laser-precision"};
     
     // Triple same mood intensifications
-    hybridMoods["romantic-romantic-romantic"] = {"romantic", "romantic", "romantic", {0.33f, 0.33f, 0.34f}, "passionate-storm"};
-    hybridMoods["dreamy-dreamy-dreamy"] = {"dreamy", "dreamy", "dreamy", {0.33f, 0.33f, 0.34f}, "cosmic-drift"};
-    hybridMoods["chill-chill-chill"] = {"chill", "chill", "chill", {0.33f, 0.33f, 0.34f}, "meditative-trance"};
-    hybridMoods["energetic-energetic-energetic"] = {"energetic", "energetic", "energetic", {0.33f, 0.33f, 0.34f}, "explosive-force"};
-    hybridMoods["suspenseful-suspenseful-suspenseful"] = {"suspenseful", "suspenseful", "suspenseful", {0.33f, 0.33f, 0.34f}, "paralyzing-dread"};
+    hybridMoods["romantic-romantic-romantic"] = {{"romantic", "romantic", "romantic"}, {0.33f, 0.33f, 0.34f}, "passionate-storm"};
+    hybridMoods["dreamy-dreamy-dreamy"] = {{"dreamy", "dreamy", "dreamy"}, {0.33f, 0.33f, 0.34f}, "cosmic-drift"};
+    hybridMoods["chill-chill-chill"] = {{"chill", "chill", "chill"}, {0.33f, 0.33f, 0.34f}, "meditative-trance"};
+    hybridMoods["energetic-energetic-energetic"] = {{"energetic", "energetic", "energetic"}, {0.33f, 0.33f, 0.34f}, "explosive-force"};
+    hybridMoods["suspenseful-suspenseful-suspenseful"] = {{"suspenseful", "suspenseful", "suspenseful"}, {0.33f, 0.33f, 0.34f}, "paralyzing-dread"};
     
     // Dual combinations
-    hybridMoods["chill-energetic"] = {"chill", "energetic", {0.7f, 0.3f}, "relaxed-energy"};
-    hybridMoods["energetic-chill"] = {"energetic", "chill", {0.6f, 0.4f}, "controlled-energy"};
-    hybridMoods["suspenseful-uplifting"] = {"suspenseful", "uplifting", {0.6f, 0.4f}, "building-tension"};
-    hybridMoods["uplifting-suspenseful"] = {"uplifting", "suspenseful", {0.7f, 0.3f}, "hopeful-tension"};
-    hybridMoods["ominous-romantic"] = {"ominous", "romantic", {0.5f, 0.5f}, "dark-romance"};
-    hybridMoods["romantic-ominous"] = {"romantic", "ominous", {0.6f, 0.4f}, "melancholic"};
-    hybridMoods["gritty-dreamy"] = {"gritty", "dreamy", {0.4f, 0.6f}, "ethereal-grit"};
-    hybridMoods["dreamy-gritty"] = {"dreamy", "gritty", {0.7f, 0.3f}, "soft-edge"};
-    hybridMoods["frantic-focused"] = {"frantic", "focused", {0.3f, 0.7f}, "controlled-chaos"};
-    hybridMoods["focused-frantic"] = {"focused", "frantic", {0.6f, 0.4f}, "intense-precision"};
+    hybridMoods["chill-energetic"] = {{"chill", "energetic"}, {0.7f, 0.3f}, "relaxed-energy"};
+    hybridMoods["energetic-chill"] = {{"energetic", "chill"}, {0.6f, 0.4f}, "controlled-energy"};
+    hybridMoods["suspenseful-uplifting"] = {{"suspenseful", "uplifting"}, {0.6f, 0.4f}, "building-tension"};
+    hybridMoods["uplifting-suspenseful"] = {{"uplifting", "suspenseful"}, {0.7f, 0.3f}, "hopeful-tension"};
+    hybridMoods["ominous-romantic"] = {{"ominous", "romantic"}, {0.5f, 0.5f}, "dark-romance"};
+    hybridMoods["romantic-ominous"] = {{"romantic", "ominous"}, {0.6f, 0.4f}, "melancholic"};
+    hybridMoods["gritty-dreamy"] = {{"gritty", "dreamy"}, {0.4f, 0.6f}, "ethereal-grit"};
+    hybridMoods["dreamy-gritty"] = {{"dreamy", "gritty"}, {0.7f, 0.3f}, "soft-edge"};
+    hybridMoods["frantic-focused"] = {{"frantic", "focused"}, {0.3f, 0.7f}, "controlled-chaos"};
+    hybridMoods["focused-frantic"] = {{"focused", "frantic"}, {0.6f, 0.4f}, "intense-precision"};
     
     // Triple combinations
-    hybridMoods["chill-energetic-romantic"] = {"chill", "energetic", "romantic", {0.4f, 0.3f, 0.3f}, "passionate-calm"};
-    hybridMoods["suspenseful-uplifting-gritty"] = {"suspenseful", "uplifting", "gritty", {0.4f, 0.3f, 0.3f}, "raw-hope"};
-    hybridMoods["dreamy-ominous-focused"] = {"dreamy", "ominous", "focused", {0.4f, 0.3f, 0.3f}, "dark-clarity"};
-    hybridMoods["frantic-chill-uplifting"] = {"frantic", "chill", "uplifting", {0.3f, 0.4f, 0.3f}, "chaotic-peace"};
-    hybridMoods["romantic-gritty-suspenseful"] = {"romantic", "gritty", "suspenseful", {0.4f, 0.3f, 0.3f}, "passionate-tension"};
+    hybridMoods["chill-energetic-romantic"] = {{"chill", "energetic", "romantic"}, {0.4f, 0.3f, 0.3f}, "passionate-calm"};
+    hybridMoods["suspenseful-uplifting-gritty"] = {{"suspenseful", "uplifting", "gritty"}, {0.4f, 0.3f, 0.3f}, "raw-hope"};
+    hybridMoods["dreamy-ominous-focused"] = {{"dreamy", "ominous", "focused"}, {0.4f, 0.3f, 0.3f}, "dark-clarity"};
+    hybridMoods["frantic-chill-uplifting"] = {{"frantic", "chill", "uplifting"}, {0.3f, 0.4f, 0.3f}, "chaotic-peace"};
+    hybridMoods["romantic-gritty-suspenseful"] = {{"romantic", "gritty", "suspenseful"}, {0.4f, 0.3f, 0.3f}, "passionate-tension"};
     
     // Complex combinations
-    hybridMoods["energetic-uplifting-focused"] = {"energetic", "uplifting", "focused", {0.4f, 0.3f, 0.3f}, "driven-optimism"};
-    hybridMoods["chill-dreamy-romantic"] = {"chill", "dreamy", "romantic", {0.4f, 0.3f, 0.3f}, "ethereal-love"};
-    hybridMoods["ominous-suspenseful-gritty"] = {"ominous", "suspenseful", "gritty", {0.4f, 0.3f, 0.3f}, "dark-intensity"};
-    hybridMoods["frantic-energetic-gritty"] = {"frantic", "energetic", "gritty", {0.4f, 0.3f, 0.3f}, "raw-power"};
-    hybridMoods["uplifting-focused-romantic"] = {"uplifting", "focused", "romantic", {0.4f, 0.3f, 0.3f}, "inspired-love"};
+    hybridMoods["energetic-uplifting-focused"] = {{"energetic", "uplifting", "focused"}, {0.4f, 0.3f, 0.3f}, "driven-optimism"};
+    hybridMoods["chill-dreamy-romantic"] = {{"chill", "dreamy", "romantic"}, {0.4f, 0.3f, 0.3f}, "ethereal-love"};
+    hybridMoods["ominous-suspenseful-gritty"] = {{"ominous", "suspenseful", "gritty"}, {0.4f, 0.3f, 0.3f}, "dark-intensity"};
+    hybridMoods["frantic-energetic-gritty"] = {{"frantic", "energetic", "gritty"}, {0.4f, 0.3f, 0.3f}, "raw-power"};
+    hybridMoods["uplifting-focused-romantic"] = {{"uplifting", "focused", "romantic"}, {0.4f, 0.3f, 0.3f}, "inspired-love"};
     
     // Quadruple combinations
-    hybridMoods["chill-energetic-romantic-dreamy"] = {"chill", "energetic", "romantic", "dreamy", {0.3f, 0.25f, 0.25f, 0.2f}, "passionate-dream"};
-    hybridMoods["suspenseful-uplifting-gritty-focused"] = {"suspenseful", "uplifting", "gritty", "focused", {0.3f, 0.25f, 0.25f, 0.2f}, "intense-determination"};
-    hybridMoods["ominous-romantic-dreamy-chill"] = {"ominous", "romantic", "dreamy", "chill", {0.3f, 0.25f, 0.25f, 0.2f}, "dark-serenity"};
-    hybridMoods["frantic-energetic-gritty-uplifting"] = {"frantic", "energetic", "gritty", "uplifting", {0.3f, 0.25f, 0.25f, 0.2f}, "explosive-joy"};
-    hybridMoods["focused-suspenseful-romantic-chill"] = {"focused", "suspenseful", "romantic", "chill", {0.3f, 0.25f, 0.25f, 0.2f}, "controlled-passion"};
+    hybridMoods["chill-energetic-romantic-dreamy"] = {{"chill", "energetic", "romantic", "dreamy"}, {0.3f, 0.25f, 0.25f, 0.2f}, "passionate-dream"};
+    hybridMoods["suspenseful-uplifting-gritty-focused"] = {{"suspenseful", "uplifting", "gritty", "focused"}, {0.3f, 0.25f, 0.25f, 0.2f}, "intense-determination"};
+    hybridMoods["ominous-romantic-dreamy-chill"] = {{"ominous", "romantic", "dreamy", "chill"}, {0.3f, 0.25f, 0.25f, 0.2f}, "dark-serenity"};
+    hybridMoods["frantic-energetic-gritty-uplifting"] = {{"frantic", "energetic", "gritty", "uplifting"}, {0.3f, 0.25f, 0.25f, 0.2f}, "explosive-joy"};
+    hybridMoods["focused-suspenseful-romantic-chill"] = {{"focused", "suspenseful", "romantic", "chill"}, {0.3f, 0.25f, 0.25f, 0.2f}, "controlled-passion"};
     
     // Extreme combinations
-    hybridMoods["frantic-ominous-gritty-suspenseful"] = {"frantic", "ominous", "gritty", "suspenseful", {0.3f, 0.25f, 0.25f, 0.2f}, "apocalyptic-chaos"};
-    hybridMoods["dreamy-romantic-chill-uplifting"] = {"dreamy", "romantic", "chill", "uplifting", {0.3f, 0.25f, 0.25f, 0.2f}, "heavenly-bliss"};
-    hybridMoods["energetic-focused-uplifting-gritty"] = {"energetic", "focused", "uplifting", "gritty", {0.3f, 0.25f, 0.25f, 0.2f}, "unstoppable-force"};
-    hybridMoods["chill-dreamy-romantic-focused"] = {"chill", "dreamy", "romantic", "focused", {0.3f, 0.25f, 0.25f, 0.2f}, "meditative-love"};
-    hybridMoods["suspenseful-ominous-frantic-gritty"] = {"suspenseful", "ominous", "frantic", "gritty", {0.3f, 0.25f, 0.25f, 0.2f}, "nightmare-fuel"};
+    hybridMoods["frantic-ominous-gritty-suspenseful"] = {{"frantic", "ominous", "gritty", "suspenseful"}, {0.3f, 0.25f, 0.25f, 0.2f}, "apocalyptic-chaos"};
+    hybridMoods["dreamy-romantic-chill-uplifting"] = {{"dreamy", "romantic", "chill", "uplifting"}, {0.3f, 0.25f, 0.25f, 0.2f}, "heavenly-bliss"};
+    hybridMoods["energetic-focused-uplifting-gritty"] = {{"energetic", "focused", "uplifting", "gritty"}, {0.3f, 0.25f, 0.25f, 0.2f}, "unstoppable-force"};
+    hybridMoods["chill-dreamy-romantic-focused"] = {{"chill", "dreamy", "romantic", "focused"}, {0.3f, 0.25f, 0.25f, 0.2f}, "meditative-love"};
+    hybridMoods["suspenseful-ominous-frantic-gritty"] = {{"suspenseful", "ominous", "frantic", "gritty"}, {0.3f, 0.25f, 0.25f, 0.2f}, "nightmare-fuel"};
     
     // Balanced combinations
-    hybridMoods["all-balanced"] = {"chill", "energetic", "suspenseful", "uplifting", "ominous", "romantic", "gritty", "dreamy", "frantic", "focused", 
+    hybridMoods["all-balanced"] = {{"chill", "energetic", "suspenseful", "uplifting", "ominous", "romantic", "gritty", "dreamy", "frantic", "focused"},
                                  {0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f}, "universal-harmony"};
-    hybridMoods["positive-spectrum"] = {"chill", "energetic", "uplifting", "romantic", "dreamy", "focused", 
+    hybridMoods["positive-spectrum"] = {{"chill", "energetic", "uplifting", "romantic", "dreamy", "focused"},
                                        {0.2f, 0.2f, 0.2f, 0.15f, 0.15f, 0.1f}, "pure-positivity"};
-    hybridMoods["dark-spectrum"] = {"suspenseful", "ominous", "gritty", "frantic", 
+    hybridMoods["dark-spectrum"] = {{"suspenseful", "ominous", "gritty", "frantic"},
                                    {0.3f, 0.3f, 0.2f, 0.2f}, "pure-darkness"};
-    hybridMoods["dynamic-spectrum"] = {"energetic", "frantic", "gritty", "uplifting", "focused", 
+    hybridMoods["dynamic-spectrum"] = {{"energetic", "frantic", "gritty", "uplifting", "focused"},
                                       {0.25f, 0.2f, 0.2f, 0.2f, 0.15f}, "pure-energy"};
-    hybridMoods["serene-spectrum"] = {"chill", "dreamy", "romantic", "focused", 
+    hybridMoods["serene-spectrum"] = {{"chill", "dreamy", "romantic", "focused"},
                                      {0.3f, 0.3f, 0.25f, 0.15f}, "pure-serenity"};
 }
 

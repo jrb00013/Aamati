@@ -27,7 +27,7 @@ public:
 
 private:
     Ort::Env env;
-    Ort::Session session;
+    Ort::Session session{nullptr};
     std::string inputName;
     std::string outputName;
     bool modelLoaded = false;

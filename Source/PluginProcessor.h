@@ -4,6 +4,7 @@
 #include "ModelRunner.h"
 #include "FeatureExtractor.h"
 #include "PitchCorrector.h"
+#include "AudioThreadSnapshot.h"
 
 class AamatiAudioProcessor : public juce::AudioProcessor
 {
@@ -42,6 +43,11 @@ public:
     // Parameters
     juce::AudioProcessorValueTreeState parameters;
 
+    /** Lock-free hand-off of the audio thread's latest ML prediction to the
+        UI thread (see AudioThreadSnapshot.h). Safe to call from either
+        thread; never blocks. */
+    AudioThreadSnapshot getLatestSnapshot() const noexcept { return latestSnapshot.read(); }
+
 private:
     void applyMLProcessing(juce::AudioBuffer<float>& buffer, const GrooveFeatures& features, float sensitivity);
     void applyMoodProcessing(juce::AudioBuffer<float>& buffer, const std::string& mood, float sensitivity);
@@ -55,7 +61,8 @@ private:
     std::unique_ptr<ModelRunner> modelRunner;
     std::unique_ptr<FeatureExtractor> featureExtractor;
     PitchCorrector pitchCorrector;
-    
+    LatestSnapshotBuffer latestSnapshot;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AamatiAudioProcessor)
 
 

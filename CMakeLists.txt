@@ -19,6 +19,11 @@ else()
 endif()
 
 add_subdirectory(midifile midifile_build)
+# midifile's own CMakeLists doesn't request PIC, but it's linked into the
+# VST3 shared object (Aamati.so), which requires every static lib it pulls
+# in to be position-independent -- set it here rather than patching the
+# third-party submodule.
+set_target_properties(midifile PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # ONNX Runtime: use local onnxruntime/ if present, else download Microsoft prebuilt (Linux x64).
 set(ORT_VERSION "1.16.3")
@@ -102,6 +107,8 @@ target_link_libraries(Aamati
 target_compile_definitions(Aamati PRIVATE
     JUCE_DSP=1
     AAMATI_SOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+
+target_include_directories(Aamati PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/midifile/include")
 
 if(DEFINED AAMATI_ONNX_INCLUDE)
     target_include_directories(Aamati PRIVATE "${AAMATI_ONNX_INCLUDE}")
