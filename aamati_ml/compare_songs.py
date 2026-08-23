@@ -18,35 +18,101 @@ from aamati_ml.src.core.critic_router import route_critique
 from aamati_ml.src.core.judgment_log import JudgmentLog
 from aamati_ml.src.core.emotional_features import extract_emotional_features
 from aamati_ml.src.core.emotional_scorer import classify_emotional_character
+from aamati_ml.src.core.pipeline_features import extract_pipeline_midi_features, is_midi_path
+from aamati_ml.src.core.rlaif_labeler import auto_label_mood
+from aamati_ml.src.core.label_log import LabelLog
 
 _AUDIO_EXTENSIONS = {".wav", ".mp3"}
-_DEFAULT_LOG_PATH = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "judgments.jsonl"
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_DEFAULT_LOG_PATH = os.path.join(_REPO_ROOT, "data", "judgments.jsonl")
+_DEFAULT_LABEL_LOG_PATH = os.path.join(_REPO_ROOT, "data", "mood_labels.jsonl")
+_DEFAULT_MOOD_MODEL_PATH = os.path.join(
+    _REPO_ROOT, "aamati_ml", "models", "trained", "mood_label_model.joblib"
 )
+
+
+def _utc_now_iso() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
 def _extract_features_for(path: str) -> dict:
     ext = os.path.splitext(path)[1].lower()
     if ext in _AUDIO_EXTENSIONS:
-        return extract_audio_features(path)
+        features = extract_audio_features(path)
+        features["source_pipeline"] = "audio_mix"
+        return features
+    if is_midi_path(path):
+        return extract_pipeline_midi_features(path)
     raise ValueError(
-        f"Unsupported file type '{ext}' for {path}. MIDI support reuses the "
-        "existing aamati_ml groove/mood pipeline (see aamati_ml/main.py --mode extract)."
+        f"Unsupported file type '{ext}' for {path}. Supported: WAV/MP3 and MIDI "
+        "(MIDI uses the original aamati_ml groove/mood pipeline)."
     )
 
 
-def compare(paths: list, log_path: str = _DEFAULT_LOG_PATH, providers: list = None) -> dict:
+def _enrich_with_feel_and_mood(
+    path: str,
+    features: dict,
+    providers: list = None,
+    label_log_path: str = _DEFAULT_LABEL_LOG_PATH,
+    mood_model_path: str = _DEFAULT_MOOD_MODEL_PATH,
+) -> dict:
+    merged = dict(features)
+
+    if not is_midi_path(path):
+        emotional = extract_emotional_features(path)
+        character = classify_emotional_character(emotional["tempo_bpm"], emotional["mode"])
+        merged.update(emotional)
+        merged["emotional_character"] = character["label"]
+    else:
+        # Groove pipeline already carries tempo; expose a feel hint for the critic.
+        tempo = float(merged.get("tempo_bpm", merged.get("tempo", 0)) or 0)
+        merged.setdefault("emotional_character", "groove/midi")
+        merged.setdefault("tempo_bpm", tempo)
+
+    label = auto_label_mood(merged, providers=providers, model_path=mood_model_path)
+    merged["primary_mood"] = label.primary
+    merged["secondary_mood"] = label.secondary
+    merged["mood_confidence"] = label.confidence
+    merged["mood_label_source"] = label.source
+
+    LabelLog(label_log_path).append({
+        "path": path,
+        "features": merged,
+        "primary_mood": label.primary,
+        "secondary_mood": label.secondary,
+        "confidence": label.confidence,
+        "source": label.source,
+        "timestamp": _utc_now_iso(),
+    })
+    return merged
+
+
+def compare(
+    paths: list,
+    log_path: str = _DEFAULT_LOG_PATH,
+    providers: list = None,
+    label_log_path: str = _DEFAULT_LABEL_LOG_PATH,
+    mood_model_path: str = _DEFAULT_MOOD_MODEL_PATH,
+) -> dict:
     songs = []
     for path in paths:
         try:
             features = _extract_features_for(path)
+            merged_features = _enrich_with_feel_and_mood(
+                path,
+                features,
+                providers=providers,
+                label_log_path=label_log_path,
+                mood_model_path=mood_model_path,
+            )
         except Exception as exc:
             print(f"Skipping {path}: {exc}", file=sys.stderr)
             continue
-        emotional = extract_emotional_features(path)
-        character = classify_emotional_character(emotional["tempo_bpm"], emotional["mode"])
-        merged_features = {**features, **emotional, "emotional_character": character["label"]}
-        songs.append({"path": path, "features": merged_features, "score": score(merged_features)})
+        songs.append({
+            "path": path,
+            "features": merged_features,
+            "score": score(merged_features),
+        })
 
     if len(songs) < 2:
         raise ValueError("Need at least 2 successfully-analyzed songs to compare.")
@@ -64,7 +130,7 @@ def compare(paths: list, log_path: str = _DEFAULT_LOG_PATH, providers: list = No
         "songs": [{"path": s["path"], "features": s["features"]} for s in songs],
         "preferred_index": winner_index,
         "critique": verdict.critique,
-        "timestamp": datetime.datetime.utcnow().isoformat(),
+        "timestamp": _utc_now_iso(),
     })
 
     return {"songs": songs, "verdict": verdict, "winner_index": winner_index}
@@ -78,6 +144,9 @@ def _result_to_json_dict(result: dict) -> dict:
                 "score_overall": song["score"].overall,
                 "score_breakdown": song["score"].breakdown,
                 "emotional_character": song["features"].get("emotional_character", "unknown"),
+                "primary_mood": song["features"].get("primary_mood", "unknown"),
+                "secondary_mood": song["features"].get("secondary_mood", "unknown"),
+                "mood_label_source": song["features"].get("mood_label_source", "unknown"),
                 "tempo_bpm": song["features"].get("tempo_bpm"),
                 "key": song["features"].get("key"),
                 "mode": song["features"].get("mode"),
@@ -92,11 +161,11 @@ def _result_to_json_dict(result: dict) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Compare songs and pick the best-sounding one.")
-    parser.add_argument("paths", nargs="+", help="Paths to WAV/MP3 files to compare")
+    parser.add_argument("paths", nargs="+", help="Paths to WAV/MP3/MIDI files to compare")
     parser.add_argument(
         "--provider",
         default=None,
-        help="Comma-separated critic provider order, e.g. 'ollama,claude'. Defaults to AAMATI_CRITIC_PROVIDERS env or 'ollama,claude'.",
+        help="Comma-separated critic/labeler provider order, e.g. 'ollama,claude'. Defaults to AAMATI_CRITIC_PROVIDERS env or 'ollama,claude'.",
     )
     parser.add_argument(
         "--json",
@@ -126,6 +195,11 @@ def main():
         for name, value in song["score"].breakdown.items():
             print(f"      {name}: {value:.1f}")
         print(f"    Feel: {song['features'].get('emotional_character', 'unknown')}")
+        print(
+            f"    Mood: {song['features'].get('primary_mood', 'unknown')}"
+            f" / {song['features'].get('secondary_mood', 'unknown')}"
+            f" ({song['features'].get('mood_label_source', 'unknown')})"
+        )
 
     if result["verdict"].available:
         print(f"\nCritic: {result['verdict'].critique}")

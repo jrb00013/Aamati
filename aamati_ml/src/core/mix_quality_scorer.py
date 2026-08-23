@@ -48,18 +48,33 @@ def _score_stereo_width(stereo_correlation: float) -> float:
 
 
 def score(features: dict) -> ScoreResult:
+    # Defaults keep MIDI / groove-pipeline feature dicts scorable without a
+    # separate code path: missing mix metrics land at a neutral mid score.
+    lufs = float(features.get("integrated_lufs", -14.0))
+    clipping_ratio = float(features.get("clipping_ratio", 0.0))
+    true_peak = float(features.get("true_peak_dbfs", -1.0))
+    low = float(features.get("low_energy_ratio", 1.0 / 3.0))
+    mid = float(features.get("mid_energy_ratio", 1.0 / 3.0))
+    high = float(features.get("high_energy_ratio", 1.0 / 3.0))
+    stereo = float(features.get("stereo_correlation", 0.3))
+
+    if "crest_factor_db" in features:
+        crest = float(features["crest_factor_db"])
+    elif "dynamic_range" in features:
+        # Groove pipeline's dynamic_range is not dB crest; map into a usable band.
+        try:
+            crest = 6.0 + min(float(features["dynamic_range"]), 40.0) / 4.0
+        except (TypeError, ValueError):
+            crest = 12.0
+    else:
+        crest = 12.0
+
     breakdown = {
-        "loudness": _score_loudness(features["integrated_lufs"]),
-        "clipping": _score_clipping(
-            features["clipping_ratio"], features["true_peak_dbfs"]
-        ),
-        "spectral_balance": _score_spectral_balance(
-            features["low_energy_ratio"],
-            features["mid_energy_ratio"],
-            features["high_energy_ratio"],
-        ),
-        "dynamic_range": _score_dynamic_range(features["crest_factor_db"]),
-        "stereo_width": _score_stereo_width(features["stereo_correlation"]),
+        "loudness": _score_loudness(lufs),
+        "clipping": _score_clipping(clipping_ratio, true_peak),
+        "spectral_balance": _score_spectral_balance(low, mid, high),
+        "dynamic_range": _score_dynamic_range(crest),
+        "stereo_width": _score_stereo_width(stereo),
     }
     overall = sum(breakdown.values()) / len(breakdown)
     return ScoreResult(overall=overall, breakdown=breakdown)

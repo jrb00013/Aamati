@@ -171,14 +171,45 @@ python3 -m aamati_ml.src.models.rl_finetune \
 
 This is a manual, explicit step — it is never triggered automatically.
 
+## RLAIF mood auto-labeling (original pipeline → analysis)
+
+Every `compare_songs` run (and non-interactive training) auto-labels each
+track into Aamati's 10 mood classes using RLAIF:
+
+1. **Learned student** — `aamati_ml/models/trained/mood_label_model.joblib`
+   if present and confident
+2. **AI teacher** — same provider order as the critic (`ollama` → `claude`, …)
+3. **Heuristic fallback** — original groove-pipeline tempo/density/energy rules
+
+Labels append to `data/mood_labels.jsonl`. MIDI inputs reuse the original
+groove `FeatureExtractor` so analysis feels like the music AI bot processing
+a track, not only a mix meter.
+
+Retrain the student model once you have ≥20 labels:
+
+```bash
+python3 -m aamati_ml.src.models.mood_label_model \
+    --log-path data/mood_labels.jsonl \
+    --output aamati_ml/models/trained/mood_label_model.joblib
+```
+
+Non-interactive training also uses RLAIF instead of the old heuristic-only
+assigner:
+
+```bash
+python3 aamati_ml/src/core/training_pipeline.py --non-interactive
+```
+
 ### In the plugin UI
 
 The Aamati plugin/Standalone has an **"AI Music Critic"** panel (left nav,
 alongside the other feature buttons) that wraps `compare_songs.py`: choose
-two songs, click Compare, and the score/feel/critique are shown in the
-panel. It shells out to `python3 aamati_ml/compare_songs.py --json` under
-the hood, so `python3` must be on `PATH` and the Python deps above must be
-installed (`./setup.sh` handles both). If the plugin can't find
+two songs, click Compare, and watch a live analysis visualization (waveform
+scan + pipeline stages: Ingest → Extract → RLAIF mood → Mix score → AI
+critic) while the score/feel/mood/critique fill in. It shells out to
+`python3 aamati_ml/compare_songs.py --json` under the hood, so `python3`
+must be on `PATH` and the Python deps above must be installed (`./setup.sh`
+handles both). If the plugin can't find
 `aamati_ml/compare_songs.py` (e.g. a plugin installed outside the repo
 checkout), set the `AAMATI_ROOT` environment variable to your Aamati repo
 path before launching the plugin/Standalone.
