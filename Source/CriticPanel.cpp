@@ -7,12 +7,12 @@
 
 namespace
 {
-constexpr auto kAccent = juce::Colour(0xffff6b35);
-constexpr auto kAccentSoft = juce::Colour(0xffff9a6b);
-constexpr auto kSurface = juce::Colour(0xff151922);
-constexpr auto kSurfaceElevated = juce::Colour(0xff1c2330);
-constexpr auto kMuted = juce::Colour(0xff8a93a6);
-constexpr auto kWin = juce::Colour(0xff3dd68c);
+const juce::Colour kAccent { 0xffff6b35 };
+const juce::Colour kAccentSoft { 0xffff9a6b };
+const juce::Colour kSurface { 0xff151922 };
+const juce::Colour kSurfaceElevated { 0xff1c2330 };
+const juce::Colour kMuted { 0xff8a93a6 };
+const juce::Colour kWin { 0xff3dd68c };
 } // namespace
 
 const char* CriticPanel::AnalysisVisualizer::stageNames[kNumStages] = {
