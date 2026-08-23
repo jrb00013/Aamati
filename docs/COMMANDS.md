@@ -171,6 +171,35 @@ python3 -m aamati_ml.src.models.rl_finetune \
 
 This is a manual, explicit step — it is never triggered automatically.
 
+## RLAIF mood auto-labeling (original pipeline → analysis)
+
+Every `compare_songs` run (and non-interactive training) auto-labels each
+track into Aamati's 10 mood classes using RLAIF:
+
+1. **Learned student** — `aamati_ml/models/trained/mood_label_model.joblib`
+   if present and confident
+2. **AI teacher** — same provider order as the critic (`ollama` → `claude`, …)
+3. **Heuristic fallback** — original groove-pipeline tempo/density/energy rules
+
+Labels append to `data/mood_labels.jsonl`. MIDI inputs reuse the original
+groove `FeatureExtractor` so analysis feels like the music AI bot processing
+a track, not only a mix meter.
+
+Retrain the student model once you have ≥20 labels:
+
+```bash
+python3 -m aamati_ml.src.models.mood_label_model \
+    --log-path data/mood_labels.jsonl \
+    --output aamati_ml/models/trained/mood_label_model.joblib
+```
+
+Non-interactive training also uses RLAIF instead of the old heuristic-only
+assigner:
+
+```bash
+python3 aamati_ml/src/core/training_pipeline.py --non-interactive
+```
+
 ### In the plugin UI
 
 The Aamati plugin/Standalone has an **"AI Music Critic"** panel (left nav,

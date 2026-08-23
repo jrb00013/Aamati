@@ -61,12 +61,16 @@ class TrainingPipeline:
             
             if interactive:
                 primary_mood, secondary_mood = self._get_user_mood_input()
+                label_source = "human"
             else:
-                # Auto-assign based on feature analysis
-                primary_mood, secondary_mood = self._auto_assign_mood(features)
-                
+                # RLAIF auto-label (AI teacher → learned student → heuristic)
+                primary_mood, secondary_mood, label_source = self._rlaif_assign_mood(
+                    features, filename
+                )
+
             features['primary_mood'] = primary_mood
             features['secondary_mood'] = secondary_mood
+            features['mood_label_source'] = label_source
             features['midi_file_name'] = filename
             
             records.append(features)
@@ -109,28 +113,42 @@ class TrainingPipeline:
         return primary_mood, secondary_mood or primary_mood
     
     def _auto_assign_mood(self, features: Dict) -> tuple:
-        """Auto-assign mood based on feature analysis."""
-        # Simple heuristic-based mood assignment
-        tempo = features.get('tempo', 120)
-        density = features.get('density', 0)
-        energy = features.get('energy', 0)
-        dynamic_range = features.get('dynamic_range', 0)
-        
-        if tempo < 80 and density < 10:
-            mood = "chill"
-        elif tempo > 150 and density > 20:
-            mood = "energetic"
-        elif tempo > 200:
-            mood = "frantic"
-        elif energy > 12:
-            mood = "gritty"
-        elif dynamic_range < 30:
-            mood = "dreamy"
-        else:
-            mood = "focused"
-            
-        return mood, mood
-    
+        """Heuristic fallback (kept for tests / offline use)."""
+        from .rlaif_labeler import heuristic_mood_from_features
+
+        label = heuristic_mood_from_features(features)
+        return label.primary, label.secondary
+
+    def _rlaif_assign_mood(self, features: Dict, filename: str) -> tuple:
+        """Auto-label via RLAIF and append to the shared mood label log."""
+        import datetime
+        from .rlaif_labeler import auto_label_mood
+        from .label_log import LabelLog
+
+        repo_root = Path(__file__).resolve().parents[3]
+        label_log_path = repo_root / "data" / "mood_labels.jsonl"
+        model_path = (
+            Path(__file__).resolve().parents[2]
+            / "models"
+            / "trained"
+            / "mood_label_model.joblib"
+        )
+
+        label = auto_label_mood(features, model_path=str(model_path))
+        LabelLog(str(label_log_path)).append({
+            "path": filename,
+            "features": features,
+            "primary_mood": label.primary,
+            "secondary_mood": label.secondary,
+            "confidence": label.confidence,
+            "source": label.source,
+            "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        })
+        print(
+            f"🏷️  RLAIF mood: {label.primary}/{label.secondary} "
+            f"({label.source}, conf={label.confidence:.2f})"
+        )
+        return label.primary, label.secondary, label.source    
     def save_results(self, records: List[Dict]):
         """Save all processed records."""
         if not records:
