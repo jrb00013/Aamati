@@ -204,10 +204,12 @@ python3 aamati_ml/src/core/training_pipeline.py --non-interactive
 
 The Aamati plugin/Standalone has an **"AI Music Critic"** panel (left nav,
 alongside the other feature buttons) that wraps `compare_songs.py`: choose
-two songs, click Compare, and the score/feel/critique are shown in the
-panel. It shells out to `python3 aamati_ml/compare_songs.py --json` under
-the hood, so `python3` must be on `PATH` and the Python deps above must be
-installed (`./setup.sh` handles both). If the plugin can't find
+two songs, click Compare, and watch a live analysis visualization (waveform
+scan + pipeline stages: Ingest → Extract → RLAIF mood → Mix score → AI
+critic) while the score/feel/mood/critique fill in. It shells out to
+`python3 aamati_ml/compare_songs.py --json` under the hood, so `python3`
+must be on `PATH` and the Python deps above must be installed (`./setup.sh`
+handles both). If the plugin can't find
 `aamati_ml/compare_songs.py` (e.g. a plugin installed outside the repo
 checkout), set the `AAMATI_ROOT` environment variable to your Aamati repo
 path before launching the plugin/Standalone.
