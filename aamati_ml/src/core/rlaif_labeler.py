@@ -38,11 +38,15 @@ class MoodLabel:
     secondary: str
     confidence: float
     source: str  # "learned" | "rlaif" | "heuristic"
+    reason: str = ""
 
 
 def heuristic_mood_from_features(features: dict) -> MoodLabel:
     """Deterministic fallback — mirrors TrainingPipeline._auto_assign_mood,
     extended to also read audio emotional features when present.
+
+    `reason` states which rule fired so a headless preview can explain the
+    label without loading a model.
     """
     tempo = features.get("tempo", features.get("tempo_bpm", 120))
     try:
@@ -58,26 +62,59 @@ def heuristic_mood_from_features(features: dict) -> MoodLabel:
 
     if tempo < 80 and density < 10:
         mood = "chill"
+        why = (
+            f"tempo {tempo:.1f} BPM is under 80 and density "
+            f"{density:.2f} notes/sec is under 10"
+        )
     elif tempo > 150 and density > 20:
         mood = "energetic"
+        why = (
+            f"tempo {tempo:.1f} BPM is over 150 and density "
+            f"{density:.2f} notes/sec is over 20"
+        )
     elif tempo > 200:
         mood = "frantic"
+        why = f"tempo {tempo:.1f} BPM is over 200"
     elif energy > 12:
         mood = "gritty"
+        why = f"energy {energy:.1f} is over 12"
     elif dynamic_range < 30:
         mood = "dreamy"
+        why = f"dynamic range {dynamic_range:.1f} is under 30"
     elif "somber" in emotional or (mode == "minor" and tempo < 100):
         mood = "ominous"
+        if "somber" in emotional:
+            why = f"emotional character '{emotional}' reads as somber"
+        else:
+            why = f"mode is minor and tempo {tempo:.1f} BPM is under 100"
     elif "uplifting" in emotional or (mode == "major" and tempo >= 110):
         mood = "uplifting"
+        if "uplifting" in emotional:
+            why = f"emotional character '{emotional}' reads as uplifting"
+        else:
+            why = f"mode is major and tempo {tempo:.1f} BPM is at least 110"
     elif "romantic" in emotional:
         mood = "romantic"
+        why = f"emotional character '{emotional}' reads as romantic"
     else:
         mood = "focused"
+        why = (
+            f"tempo {tempo:.1f} BPM, density {density:.2f} notes/sec, "
+            f"energy {energy:.1f}, and dynamic range {dynamic_range:.1f} "
+            "do not match a more specific rule"
+        )
 
     if mood not in MOODS:
         mood = "focused"
-    return MoodLabel(primary=mood, secondary=mood, confidence=0.45, source="heuristic")
+        why = f"unrecognized heuristic result was coerced to focused ({why})"
+    reason = f"Offline heuristic: {why}, so the label is {mood}."
+    return MoodLabel(
+        primary=mood,
+        secondary=mood,
+        confidence=0.45,
+        source="heuristic",
+        reason=reason,
+    )
 
 
 def _normalize_mood(value: str) -> Optional[str]:
