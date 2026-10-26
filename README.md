@@ -80,6 +80,13 @@ python3 aamati_ml/scripts/train_models.py --models basic advanced
 python3 aamati_ml/main.py --mode predict
 ```
 
+### Preview a MIDI
+```bash
+# Label one MIDI file without training models or building the plugin
+python3 -m aamati_ml.preview_mood path/to/file.mid
+```
+Prints JSON with the groove features used, a mood from the 10 categories, and a short reason. It parses the MIDI file in pure Python and applies the same offline heuristic the training pipeline uses when no trained model is loaded, so it does not need ONNX, torch, or a plugin build.
+
 ### Song Comparison / AI Critic
 ```bash
 # Compare songs and get a mix-quality score + LLM critique
