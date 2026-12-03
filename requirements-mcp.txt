@@ -1,0 +1,5 @@
+# Optional: local stdio MCP server (aamati_mcp) + voice stack
+mcp>=1.2,<2
+kokoro-onnx>=0.4.0
+faster-whisper>=1.0.0
+sentence-transformers>=2.2.0

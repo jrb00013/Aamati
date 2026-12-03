@@ -59,6 +59,15 @@ python3 -m aamati_ml.preview_mood path/to/file.mid
 python3 aamati_ml/compare_songs.py song_a.wav song_b.wav
 ```
 
+**Agentic MCP (optional — local stdio + voice):**
+
+```bash
+pip install -r requirements-mcp.txt   # or: python3 scripts/setup_aamati.py --mcp
+python -m aamati_ml.mcp.server
+```
+
+See [docs/MCP.md](docs/MCP.md) for Cursor `mcpServers` config and tool list.
+
 ## ML workflow
 
 ```bash

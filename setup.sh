@@ -6,6 +6,7 @@
 # Usage:
 #   ./setup.sh          # install deps, pull submodules, build everything
 #   ./setup.sh --run    # same, then launch the built Standalone app
+#   ./setup.sh --mcp    # also install requirements-mcp.txt into .venv (stdio MCP + voice)
 
 set -euo pipefail
 
@@ -13,19 +14,24 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$REPO_ROOT"
 
 RUN_AFTER_BUILD=0
+INSTALL_MCP=0
 for arg in "$@"; do
     case "$arg" in
         --run)
             RUN_AFTER_BUILD=1
             ;;
+        --mcp)
+            INSTALL_MCP=1
+            ;;
         -h|--help)
-            echo "Usage: ./setup.sh [--run]"
+            echo "Usage: ./setup.sh [--run] [--mcp]"
             echo "  --run   Launch the built Standalone app after setup completes."
+            echo "  --mcp   pip install -r requirements-mcp.txt into .venv (optional voice MCP)."
             exit 0
             ;;
         *)
             echo "Unknown argument: $arg" >&2
-            echo "Usage: ./setup.sh [--run]" >&2
+            echo "Usage: ./setup.sh [--run] [--mcp]" >&2
             exit 1
             ;;
     esac
@@ -57,7 +63,11 @@ else
 fi
 
 step "Installing Python ML dependencies"
-python3 scripts/setup_aamati.py
+SETUP_MCP_ARGS=()
+if [ "$INSTALL_MCP" -eq 1 ]; then
+    SETUP_MCP_ARGS+=(--mcp)
+fi
+python3 scripts/setup_aamati.py "${SETUP_MCP_ARGS[@]}"
 
 step "Configuring CMake build (Release)"
 cmake -B build -S . \

@@ -58,6 +58,21 @@ class AamatiSetup:
         print(f"✅ Python {sys.version.split()[0]} detected")
         return True
     
+    def install_mcp_dependencies(self, python: str | None = None) -> bool:
+        """Install optional MCP / voice stack into the project venv."""
+        req = self.base_dir / "requirements-mcp.txt"
+        if not req.exists():
+            print("⚠️ requirements-mcp.txt not found; skipping MCP deps")
+            return False
+        pip = python or sys.executable
+        print("\n🎤 Installing MCP voice dependencies (requirements-mcp.txt)...")
+        subprocess.run(
+            [pip, "-m", "pip", "install", "-r", str(req)],
+            check=True,
+        )
+        print("✅ MCP dependencies installed")
+        return True
+
     def install_python_dependencies(self) -> bool:
         """Install Python dependencies."""
         print("\n📦 Installing Python dependencies...")
@@ -545,6 +560,11 @@ def main():
                        help="Skip ONNX Runtime installation")
     parser.add_argument("--skip-juce", action="store_true",
                        help="Skip JUCE setup")
+    parser.add_argument(
+        "--mcp",
+        action="store_true",
+        help="Also pip install -r requirements-mcp.txt (stdio MCP + voice stack)",
+    )
     
     args = parser.parse_args()
     
@@ -557,6 +577,20 @@ def main():
     if args.skip_juce:
         setup.setup_status["juce"] = True
     
+    if args.mcp:
+        if not args.skip_python:
+            setup.print_banner()
+            if not setup.check_python_version():
+                sys.exit(1)
+            if not setup.install_python_dependencies():
+                sys.exit(1)
+        venv_python = setup.base_dir / ".venv" / "bin" / "python"
+        py = str(venv_python) if venv_python.exists() else sys.executable
+        if not setup.install_mcp_dependencies(python=py):
+            sys.exit(1)
+        setup.print_setup_summary()
+        return
+
     setup.run_setup()
 
 
