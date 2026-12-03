@@ -66,7 +66,7 @@ def kokoro_onnx_available() -> bool:
 
 def kokoro_available() -> bool:
     """True when either Pipecat Kokoro or direct kokoro-onnx can be used."""
-    return pipecat_kokoro_importable() or kokoro_onnx_available()
+    return pipecat_kokoro_available() or kokoro_onnx_available()
 
 
 def speak(text: str, output_path: str | None = None, voice: str | None = None) -> dict[str, Any]:
@@ -83,7 +83,7 @@ def speak(text: str, output_path: str | None = None, voice: str | None = None) -
 
     voice_id = voice or os.environ.get("AAMATI_KOKORO_VOICE", "af_heart")
 
-    if pipecat_kokoro_importable():
+    if pipecat_kokoro_available():
         result = _speak_pipecat(text, out, voice_id)
         if result.get("status") == "ok":
             return result
