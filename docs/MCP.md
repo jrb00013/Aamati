@@ -48,7 +48,7 @@ python -m aamati_ml.mcp.server
 | `aamati_score_lyrics` | Rap/vocal lyric craft, clarity, freshness |
 | `aamati_score_mix` | Mix quality from WAV path or feature JSON |
 | `aamati_preview_mood` | Offline MIDI mood heuristic |
-| `aamati_tts_speak` | Kokoro-onnx WAV synthesis |
+| `aamati_tts_speak` | Pipecat Kokoro TTS (falls back to kokoro-onnx); JSON includes `backend` |
 | `aamati_stt_transcribe` | Faster Whisper transcription |
 | `aamati_voice_outlier_evaluate` | Listen/repeat phonetic + embedding outlier |
 | `aamati_agentic_critique` | STT → lyrics → optional mix/mood → outlier |
@@ -64,6 +64,10 @@ All tools return **JSON strings** with `status`: `ok`, `error`, or `unavailable`
 | `AAMATI_KOKORO_VOICE` | `af_heart` | Kokoro voice id |
 
 Embeddings use backend `auto` (MiniLM if loadable, else deterministic hash). Unit tests force `hash` (no network).
+
+## TTS backends
+
+`aamati_tts_speak` tries **Pipecat** (`pipecat.services.kokoro.tts.KokoroTTSService`) when `pipecat-ai[kokoro]` is installed, then **kokoro-onnx** directly. Successful and unavailable responses include `backend`: `pipecat-kokoro` or `kokoro-onnx`.
 
 ## Fallbacks
 

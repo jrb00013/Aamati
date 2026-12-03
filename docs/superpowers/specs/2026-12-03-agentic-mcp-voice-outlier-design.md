@@ -18,7 +18,7 @@ Expose Aamati’s music-intelligence algorithms to agents via a local **stdio MC
 | Piece | Choice |
 |-------|--------|
 | MCP | FastMCP (`aamati_mcp`), stdio |
-| TTS | Pipecat’s Kokoro path (`kokoro-onnx`), offline |
+| TTS | **Pipecat Kokoro** (`pipecat-ai[kokoro]` / `KokoroTTSService`), offline; `kokoro-onnx` direct fallback |
 | STT | Faster Whisper (`base.en` / env override), offline |
 | Embeddings | `sentence-transformers/all-MiniLM-L6-v2` (or `AAMATI_EMBEDDING_MODEL` local path); hashed n-gram fallback for CI |
 | Algorithms | Existing `rap_lyric_quality`, `mix_quality_scorer`, `preview_mood`, audio features |
