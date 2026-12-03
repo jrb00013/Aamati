@@ -13,8 +13,11 @@ def test_score_lyrics_tool():
     assert payload["status"] == "ok"
 
 
-def test_tts_unavailable_without_kokoro():
-    with patch("aamati_ml.mcp.voice.tts.kokoro_available", return_value=False):
+def test_tts_unavailable_without_engines():
+    with (
+        patch("aamati_ml.mcp.voice.tts.pipecat_kokoro_available", return_value=False),
+        patch("aamati_ml.mcp.voice.tts.kokoro_onnx_available", return_value=False),
+    ):
         payload = _loads(server.tool_tts_speak("hello"))
     assert payload["status"] == "unavailable"
 
